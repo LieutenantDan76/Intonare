@@ -1161,7 +1161,7 @@ body.sg-open #toolSurvivalGuide{
     padding-top: calc(12px + var(--sat-top));
   }
   #mqPanel:has(#mqScreenQuiz.v2.active) .mq2.diagram .mq2-band {
-    height: calc(290px + var(--sat-top));
+    height: calc(330px + var(--sat-top));
   }
   #mqPanel:has(#mqScreenQuiz.v2.active) .mq2-motif {
     height: calc(230px + var(--sat-top));
@@ -2248,7 +2248,9 @@ body.sg-open #toolSurvivalGuide{
   .mq2-vis { margin-top: 12px; flex: 0 0 auto; }
   /* A diagram question is a different card, and says so once rather than by
      nudging the layout on every question. */
-  .mq2.diagram .mq2-band { height: 290px; }
+  /* 330, was 290: the fretboard was redrawn about 40px taller so its labels
+     can be read (Nov 2026). */
+  .mq2.diagram .mq2-band { height: 330px; }
   /* The record. One ink: solid is a hit, hollow a miss, pack color is where
      you are. The beats never merge.
 
@@ -2422,6 +2424,8 @@ body.sg-open #toolSurvivalGuide{
   .mq2-grid.nokeys .mq2-opt { align-items: center; justify-content: center;
     padding: 12px 13px; text-align: center; }
   .mq2-key { position: absolute; top: 12px; left: 14px; }
+  .mq2-grid.longans .mq2-opt { align-items: center; padding: 44px 14px 14px; }
+  .mq2-grid.longans .mq2-opt.pr, .mq2-grid.longans .mq2-opt.pw, .mq2-grid.longans .mq2-opt.ok { padding: 43px 13px 13px; }
   .mq2-opt > span:last-child { width: 100%; }
   .mq2-opt:active:not(:disabled) { transform: scale(.98); }
   .mq2-opt:disabled { cursor: default; }
@@ -74982,6 +74986,10 @@ function pitchedStaffSvg(chords, clef, opts) {
   var _lt = document.body.classList.contains('light');
   var col = opts.color || (_lt ? 'rgba(20,20,20,0.92)' : 'rgba(255,255,255,0.92)');
   var lineCol = opts.lineColor || (_lt ? 'rgba(20,20,20,0.45)' : 'rgba(255,255,255,0.45)');
+  // opts.lineW / opts.lineOpacity: the quiz draws heavier staff and ledger
+  // lines (Nov 2026). Absent, every other caller keeps the 1-unit line.
+  var lineAttr = 'stroke-width="' + (opts.lineW || 1) + '"'
+               + (opts.lineOpacity != null ? ' stroke-opacity="' + opts.lineOpacity + '"' : '');
   var labelCol = opts.labelColor || col;
   var labels = opts.labels || null;     // array of chord-name strings, one per chord
   var sp = RR_SPACE;
@@ -75060,7 +75068,7 @@ function pitchedStaffSvg(chords, clef, opts) {
   var out = '';
   // staff lines (crispEdges keeps them sharp after the SVG is scaled to fit)
   for (var i = 0; i < 5; i++) {
-    out += '<line x1="'+clefX+'" y1="'+lineY(i)+'" x2="'+lineRight+'" y2="'+lineY(i)+'" stroke="'+lineCol+'" stroke-width="1" shape-rendering="crispEdges"/>';
+    out += '<line x1="'+clefX+'" y1="'+lineY(i)+'" x2="'+lineRight+'" y2="'+lineY(i)+'" stroke="'+lineCol+'" '+lineAttr+' shape-rendering="crispEdges"/>';
   }
   // clef
   out += '<path d="'+clefPath+'" fill="'+col+'" transform="translate('+clefX+','+clefLineY+')"/>';
@@ -75094,8 +75102,8 @@ function pitchedStaffSvg(chords, clef, opts) {
 
   function ledgerLines(cx, y) {
     var s = '', w = sp * 0.9, top = lineY(0), bot = lineY(4), ly;
-    for (ly = top - sp; ly >= y - 0.5; ly -= sp) s += '<line x1="'+(cx-w)+'" y1="'+ly+'" x2="'+(cx+w)+'" y2="'+ly+'" stroke="'+lineCol+'" stroke-width="1" shape-rendering="crispEdges"/>';
-    for (ly = bot + sp; ly <= y + 0.5; ly += sp) s += '<line x1="'+(cx-w)+'" y1="'+ly+'" x2="'+(cx+w)+'" y2="'+ly+'" stroke="'+lineCol+'" stroke-width="1" shape-rendering="crispEdges"/>';
+    for (ly = top - sp; ly >= y - 0.5; ly -= sp) s += '<line x1="'+(cx-w)+'" y1="'+ly+'" x2="'+(cx+w)+'" y2="'+ly+'" stroke="'+lineCol+'" '+lineAttr+' shape-rendering="crispEdges"/>';
+    for (ly = bot + sp; ly <= y + 0.5; ly += sp) s += '<line x1="'+(cx-w)+'" y1="'+ly+'" x2="'+(cx+w)+'" y2="'+ly+'" stroke="'+lineCol+'" '+lineAttr+' shape-rendering="crispEdges"/>';
     return s;
   }
 
@@ -133888,25 +133896,25 @@ guitar_technique: {
     {q:"What does turning a tuning peg change?", q_it:"Cosa cambia quando giri una meccanica?", opts:["How tight the string is", "How thick the string is", "Where the bridge sits", "How high the frets sit"], opts_it:["Quanto è tesa la corda", "Quanto è spessa la corda", "Dove si trova il ponte", "Quanto sono alti i tasti"], ans:0, d:1, fact:"A standard set of light acoustic strings pulls on a guitar neck with around 160 pounds of combined tension.", fact_it:"Una muta standard di corde acustiche leggere tira il manico con una tensione complessiva di circa 73 kg."},
     {q:"Why is an unplugged electric guitar so quiet?", q_it:"Perché una chitarra elettrica non amplificata suona così piano?", opts:["It has no hollow body to push air", "Its steel strings are much too thin", "Its thicker neck absorbs the sound", "Its metal bridge dampens the strings"], opts_it:["Non ha una cassa armonica che muova l'aria", "Le sue corde d'acciaio sono troppo sottili", "Il manico più spesso assorbe il suono", "Il ponte di metallo smorza le corde"], ans:0, d:1, fact:"Guitar pioneer Leo Fender built solid-body electrics from a plain slab of ash so players wouldn't fight loud stage feedback.", fact_it:"Il pioniere Leo Fender ricavava le sue elettriche a corpo pieno da un semplice blocco di frassino, così i chitarristi non dovevano più fare a pugni con il feedback sui palchi rumorosi."},
     {q:"Which guitar part carries string vibrations into the body?", q_it:"Quale parte della chitarra trasmette le vibrazioni delle corde alla cassa?", opts:["The bridge", "The fretboard", "The headstock", "The soundhole"], opts_it:["Il ponte", "La tastiera", "La paletta", "La buca"], ans:0, d:1, fact:"On most acoustics, this wooden piece is glued straight onto the thin top so the entire soundboard vibrates like a speaker cone.", fact_it:"Sulla maggior parte delle acustiche questo pezzo di legno è incollato direttamente sul piano sottile, così tutta la tavola armonica vibra come il cono di un altoparlante."},
-    {q:"Which strings on a classical guitar are plain nylon?", q_it:"Quali corde di una chitarra classica sono di nylon senza rivestimento?", opts:["The top three (G, B, E)", "The bottom three (E, A, D)", "The highest two (B, E)", "All six strings (E to E)"], opts_it:["Le tre acute (Sol, Si, Mi)", "Le tre gravi (Mi, La, Re)", "Le due più acute (Si, Mi)", "Tutte e sei (da Mi a Mi)"], ans:0, d:1, fact:"Before luthier Albert Augustine and virtuoso Andrés Segovia developed nylon strings in the late 1940s, classical players used strings made from sheep gut.", fact_it:"Prima che il liutaio Albert Augustine e il virtuoso Andrés Segovia sviluppassero le corde di nylon alla fine degli anni Quaranta, i chitarristi classici usavano corde di budello di pecora."},
+    {q:"Which strings on a classical guitar are plain nylon?", q_it:"Quali corde di una chitarra classica sono di nylon senza rivestimento?", opts:["The top three (G, B, E)", "The bottom three (E, A, D)", "The highest two (B, E)", "All six strings (E to E)"], opts_it:["Le tre acute (Sol, Si, Mi)", "Le tre gravi (Mi, La, Re)", "Le due più acute (Si, Mi)", "Tutte e sei (da Mi a Mi)"], ans:0, d:2, fact:"Before luthier Albert Augustine and virtuoso Andrés Segovia developed nylon strings in the late 1940s, classical players used strings made from sheep gut.", fact_it:"Prima che il liutaio Albert Augustine e il virtuoso Andrés Segovia sviluppassero le corde di nylon alla fine degli anni Quaranta, i chitarristi classici usavano corde di budello di pecora."},
     {q:"How many strings does a standard guitar have?", q_it:"Quante corde ha una chitarra standard?", opts:["Six", "Four", "Five", "Eight"], opts_it:["Sei", "Quattro", "Cinque", "Otto"], ans:0, d:1, fact:"Baroque guitars used five pairs of doubled strings, and six single strings didn't take over until the late 1700s.", fact_it:"Le chitarre barocche avevano cinque coppie di corde doppie, e le sei corde singole si imposero solo alla fine del Settecento."},
     {q:"What order do standard guitar strings run from lowest to highest?", q_it:"In che ordine vanno le corde di una chitarra standard, dalla più grave alla più acuta?", opts:["E A D G B E", "E A D G C F", "D A D G B E", "E A D G B D"], opts_it:["Mi La Re Sol Si Mi", "Mi La Re Sol Do Fa", "Re La Re Sol Si Mi", "Mi La Re Sol Si Re"], ans:0, d:1, fact:"Every pair of strings is tuned a fourth apart except G and B, which narrows to a major third so common chords fit comfortably under one hand.", fact_it:"Ogni coppia di corde è accordata a distanza di quarta, tranne la coppia Sol-Si, che si restringe a una terza maggiore così gli accordi più comuni stanno comodi sotto le dita."},
     {q:"How far apart are an open string and its 12th fret?", q_it:"Che distanza c'è tra una corda a vuoto e il suo 12° tasto?", opts:["An octave", "A fifth", "A fourth", "Two octaves"], opts_it:["Un'ottava", "Una quinta", "Una quarta", "Due ottave"], ans:0, d:1, fact:"Pythagoras is credited with finding that halving a vibrating string raises it by exactly this interval, a simple 2:1 ratio.", fact_it:"Si attribuisce a Pitagora la scoperta che, dimezzando la lunghezza di una corda, il suono sale esattamente di questo intervallo, un semplice rapporto 2:1."},
     {q:"What are the dots on a guitar's fretboard for?", q_it:"A cosa servono i pallini sulla tastiera della chitarra?", opts:["Finding a fret without counting", "Marking the chords in each key", "Showing the loudest fret spots", "Guiding where to strum strings"], opts_it:["A trovare un tasto senza contare", "A segnare gli accordi di ogni tonalità", "A indicare i tasti che suonano più forte", "A indicare dove pennare"], ans:0, d:1, fact:"The double dots at the 12th fret mark where the musical alphabet starts over again an octave higher.", fact_it:"I due pallini al 12° tasto segnano il punto dove l'alfabeto musicale ricomincia, un'ottava più in alto."},
     {q:"What does a capo do when you clamp it on?", q_it:"Cosa fa un capotasto mobile quando lo stringi sul manico?", opts:["Raises the pitch of every string", "Lowers the pitch of every string", "Mutes the sound of every string", "Locks the tuning of every string"], opts_it:["Alza l'intonazione di tutte le corde", "Abbassa l'intonazione di tutte le corde", "Spegne il suono di tutte le corde", "Blocca l'accordatura di tutte le corde"], ans:0, d:1, fact:"Connecticut guitar maker James Ashborn received the first U.S. patent for a capo back in 1850.", fact_it:"Il costruttore di chitarre James Ashborn, del Connecticut, ottenne il primo brevetto statunitense per un capotasto mobile nel 1850."},
     {q:"Which string is thickest on a guitar in standard tuning?", q_it:"Qual è la corda più spessa di una chitarra in accordatura standard?", opts:["The low E", "The high E", "The A string", "The D string"], opts_it:["Il Mi basso", "Il Mi cantino", "La corda di La", "La corda di Re"], ans:0, d:1, fact:"Thick bass strings are wrapped with outer wire around a thin core so they stay flexible enough to bend and vibrate cleanly.", fact_it:"Le corde gravi spesse hanno un filo avvolto attorno a un'anima sottile, così restano abbastanza flessibili da piegarsi e vibrare in modo pulito."},
-    {q:"Why does a guitar go out of tune when the temperature changes?", q_it:"Perché una chitarra si scorda quando cambia la temperatura?", opts:["The wood and metal expand at different rates", "The tuning gears slip inside their housings", "The bridge glue softens and shifts forward", "The truss rod loses tension inside the neck"], opts_it:["Legno e metallo si dilatano in modo diverso", "Gli ingranaggi delle meccaniche slittano", "La colla del ponte si ammorbidisce e si sposta", "Il truss rod perde tensione nel manico"], ans:0, d:1, fact:"Even a 10-degree temperature shift can nudge steel strings several cents out of tune, going flat as they warm up and sharp when they get cold.", fact_it:"Anche uno sbalzo di circa 5 °C può spostare le corde d'acciaio di diversi cent, che calano quando si scaldano e crescono quando si raffreddano."},
+    {q:"Why does a guitar go out of tune when the temperature changes?", q_it:"Perché una chitarra si scorda quando cambia la temperatura?", opts:["The wood and metal expand at different rates", "The tuning gears slip inside their housings", "The bridge glue softens and shifts forward", "The truss rod loses tension inside the neck"], opts_it:["Legno e metallo si dilatano in modo diverso", "Gli ingranaggi delle meccaniche slittano", "La colla del ponte si ammorbidisce e si sposta", "Il truss rod perde tensione nel manico"], ans:0, d:2, fact:"Even a 10-degree temperature shift can nudge steel strings several cents out of tune, going flat as they warm up and sharp when they get cold.", fact_it:"Anche uno sbalzo di circa 5 °C può spostare le corde d'acciaio di diversi cent, che calano quando si scaldano e crescono quando si raffreddano."},
     {q:"What kind of chord uses one finger pressed flat across a whole fret?", q_it:"Quale tipo di accordo usa un dito premuto piatto su tutto un tasto?", opts:["A barre chord", "An open chord", "A power chord", "A slash chord"], opts_it:["Un accordo con barré", "Un accordo aperto", "Un power chord", "Un accordo slash"], ans:0, d:1, fact:"Your index finger works like a movable capo here, so learning one shape lets you slide up the neck and play chords in every key.", fact_it:"Il dito indice funziona come un capotasto mobile, quindi imparando una sola forma puoi farla scorrere sul manico e suonare accordi in ogni tonalità."},
     {q:"What does bending a string do to the note?", q_it:"Cosa succede alla nota quando fai un bending?", opts:["Raises its pitch", "Lowers its pitch", "Stops its ringing", "Raises its octave"], opts_it:["Sale di intonazione", "Scende di intonazione", "Smette di suonare", "Sale di un'ottava"], ans:0, d:1, fact:"Blues legend B.B. King developed his famous bending style as a young player trying to imitate the sound of his cousin Bukka White's slide guitar.", fact_it:"La leggenda del blues B.B. King sviluppò il suo famoso stile di bending da giovane, cercando di imitare il suono della slide di suo cugino Bukka White."},
     {q:"How do you play a hammer-on?", q_it:"Come si suona un hammer-on?", opts:["Bring a finger down hard on a fret", "Pull a finger off a fretted note", "Slide a finger up to a new fret", "Push a string sideways to raise it"], opts_it:["Si batte un dito con forza su un tasto", "Si stacca un dito da una nota premuta", "Si fa scorrere un dito su un nuovo tasto", "Si spinge la corda di lato per alzarla"], ans:0, d:1, fact:"Folk singer Pete Seeger is credited with naming both the hammer-on and the pull-off in his 1948 banjo instruction book.", fact_it:"Pare sia stato il cantante folk Pete Seeger a dare il nome sia all'hammer-on sia al pull-off, nel suo metodo per banjo del 1948."},
     {q:"How do you play a palm mute?", q_it:"Come si suona un palm mute?", opts:["Rest your picking palm by the bridge", "Slide your fretting hand up the neck", "Pluck the strings with your bare thumb", "Tap the strings lightly over the frets"], opts_it:["Si appoggia il palmo della mano che pizzica vicino al ponte", "Si fa scorrere la mano che preme i tasti sul manico", "Si pizzicano le corde con il pollice nudo", "Si picchiettano le corde sopra i tasti"], ans:0, d:1, fact:"Sliding your hand even a few millimeters toward the neck chokes and mutes the note, while resting right on the bridge saddles gives your riffs a tight chug.", fact_it:"Spostare la mano anche di pochi millimetri verso il manico soffoca e spegne la nota, mentre appoggiarla proprio sulle selle del ponte dà ai riff un chug bello compatto."},
     {q:"What does muting a string do?", q_it:"Cosa succede quando stoppi una corda?", opts:["Stops it from ringing out", "Raises its pitch slightly", "Makes it ring much louder", "Drops it down one octave"], opts_it:["Smette di risuonare", "Sale un po' di intonazione", "Suona molto più forte", "Scende di un'ottava"], ans:0, d:1, fact:"Many studio guitarists slip a fabric fret wrap or an ordinary hair tie around the neck near the nut to silence stray open strings during recording.", fact_it:"Molti chitarristi in studio infilano una fascetta di stoffa, o un comune elastico per capelli, sul manico vicino al capotasto per zittire le corde a vuoto durante le registrazioni."},
     {q:"Where should your finger press when fretting a note?", q_it:"Dove va premuto il dito per suonare una nota?", opts:["Just behind the fret wire", "Right on top of the fret wire", "Dead center between two frets", "Near the fret closer to the nut"], opts_it:["Subito dietro la barretta del tasto", "Proprio sopra la barretta del tasto", "Esattamente a metà tra due tasti", "Vicino al tasto dalla parte del capotasto"], ans:0, d:1, fact:"Pressing right up against the metal wire takes the least finger pressure to get a clean sound.", fact_it:"Premere a ridosso della barretta di metallo richiede la minima forza per ottenere un suono pulito."},
-    {q:"How did left-handed Jimi Hendrix play his right-handed Stratocasters?", q_it:"Come suonava Jimi Hendrix, mancino, le sue Stratocaster per destrorsi?", opts:["Flipped them over and restrung them", "Played them upside down as strung", "Swapped in custom left-handed necks", "Learned to play them right-handed"], opts_it:["Le capovolgeva e invertiva le corde", "Le suonava capovolte senza cambiare corde", "Ci montava manici per mancini", "Imparò a suonarle da destrorso"], ans:0, d:1, fact:"Flipping the guitar reversed the Stratocaster's slanted bridge pickup, giving his bass strings extra bite and his high strings a warmer sound.", fact_it:"Capovolgere la chitarra invertiva l'inclinazione del pickup al ponte della Stratocaster, dando più mordente alle corde gravi e un suono più caldo a quelle acute."},
+    {q:"How did left-handed Jimi Hendrix play his right-handed Stratocasters?", q_it:"Come suonava Jimi Hendrix, mancino, le sue Stratocaster per destrorsi?", opts:["Flipped them over and restrung them", "Played them upside down as strung", "Swapped in custom left-handed necks", "Learned to play them right-handed"], opts_it:["Le capovolgeva e invertiva le corde", "Le suonava capovolte senza cambiare corde", "Ci montava manici per mancini", "Imparò a suonarle da destrorso"], ans:0, d:2, fact:"Flipping the guitar reversed the Stratocaster's slanted bridge pickup, giving his bass strings extra bite and his high strings a warmer sound.", fact_it:"Capovolgere la chitarra invertiva l'inclinazione del pickup al ponte della Stratocaster, dando più mordente alle corde gravi e un suono più caldo a quelle acute."},
     {q:"What does playing fingerstyle mean?", q_it:"Cosa significa suonare fingerstyle?", opts:["Plucking strings without a pick", "Playing chords with no open strings", "Pressing frets with both hands", "Sliding glass along the strings"], opts_it:["Pizzicare le corde senza plettro", "Suonare accordi senza corde a vuoto", "Premere i tasti con entrambe le mani", "Far scorrere un vetro sulle corde"], ans:0, d:1, fact:"Many classical guitarists grow out their plucking-hand nails and file them into smooth ramps for a wider range of tone color.", fact_it:"Molti chitarristi classici si fanno crescere le unghie della mano destra e le limano con una curva liscia, per avere una gamma più ampia di colori timbrici."},
     {q:"What happens to guitar strings as they get older and dirtier?", q_it:"Cosa succede alle corde della chitarra quando invecchiano e si sporcano?", opts:["They sound dull and lose tuning", "They sound bright and stay sharp", "They get thinner and bend easier", "They get louder and gain sustain"], opts_it:["Suonano spente e tengono male l'accordatura", "Suonano più brillanti e crescono", "Diventano più sottili e si piegano meglio", "Suonano più forte e con più sustain"], ans:0, d:1, fact:"Many touring guitarists put on a fresh set of strings before every show.", fact_it:"Molti chitarristi in tour montano una muta nuova prima di ogni concerto."},
     {q:"Why do many beginners start with lighter gauge strings?", q_it:"Perché molti principianti iniziano con corde di scalatura leggera?", opts:["They take less finger pressure to fret", "They stay in tune longer between songs", "They produce a louder acoustic volume", "They resist wear longer before breaking"], opts_it:["Serve meno forza per premerle", "Restano accordate più a lungo tra un brano e l'altro", "Danno un volume acustico più forte", "Resistono di più all'usura prima di rompersi"], ans:0, d:1, fact:"Guitarists name whole string packs after just the thinnest string, measured in thousandths of an inch, so a pack of \"9s\" starts with a .009-inch high E.", fact_it:"I chitarristi danno a una muta il nome della sua corda più sottile, misurata in millesimi di pollice: una muta di \"9\" parte da un Mi cantino da .009."},
-    {q:"If a guitar's strings sit too high off the fretboard, what needs adjusting?", q_it:"Se le corde di una chitarra sono troppo alte sulla tastiera, cosa va regolato?", opts:["The action", "The intonation", "The string gauge", "The scale length"], opts_it:["L'action", "L'intonazione", "La scalatura delle corde", "Il diapason"], ans:0, d:1, fact:"Slide players often raise their strings on purpose so a glass or metal slide can glide along without rattling against the frets.", fact_it:"Chi suona con la slide spesso alza le corde di proposito, così la slide di vetro o di metallo scivola senza sbattere contro i tasti."},
+    {q:"If a guitar's strings sit too high off the fretboard, what needs adjusting?", q_it:"Se le corde di una chitarra sono troppo alte sulla tastiera, cosa va regolato?", opts:["The action", "The intonation", "The string gauge", "The scale length"], opts_it:["L'action", "L'intonazione", "La scalatura delle corde", "Il diapason"], ans:0, d:2, fact:"Slide players often raise their strings on purpose so a glass or metal slide can glide along without rattling against the frets.", fact_it:"Chi suona con la slide spesso alza le corde di proposito, così la slide di vetro o di metallo scivola senza sbattere contro i tasti."},
     {q:"What happens to a guitar when you tune it to Drop D?", q_it:"Cosa cambia quando accordi la chitarra in Drop D?", opts:["The lowest string drops one step", "Every string drops one half step", "The highest string drops one step", "Every string drops one whole step"], opts_it:["La corda più grave scende di un tono", "Ogni corda scende di un semitono", "La corda più acuta scende di un tono", "Ogni corda scende di un tono intero"], ans:0, d:1, fact:"Because the bottom three strings now line up in a power chord shape, Drop D lets you play heavy rock riffs by laying just one finger across them.", fact_it:"Visto che ora le tre corde gravi sono accordate come un power chord, il Drop D ti fa suonare riff rock pesanti stendendo un solo dito su quelle tre corde."},
     {q:"What does an electric guitar pickup respond to?", q_it:"A cosa risponde il pickup di una chitarra elettrica?", opts:["The steel string moving", "The body wood vibrating", "The air moving around it", "The fingers hitting wood"], opts_it:["Al movimento della corda d'acciaio", "Alla vibrazione del legno del corpo", "All'aria che si muove attorno", "Alle dita che battono sul legno"], ans:0, d:2, fact:"Inside a pickup, copper wire about the width of a human hair is wrapped thousands of times around a bobbin to turn string motion into an electrical signal.", fact_it:"Dentro un pickup, un filo di rame sottile come un capello è avvolto migliaia di volte attorno a una bobina per trasformare il movimento della corda in un segnale elettrico."},
     {q:"What does turning a tube amp up loud do to the sound?", q_it:"Cosa succede al suono quando alzi tanto un ampli valvolare?", opts:["It starts to distort", "It adds heavy reverb", "It drops down in pitch", "It gets much cleaner"], opts_it:["Comincia a distorcere", "Aggiunge molto riverbero", "Scende di intonazione", "Diventa molto più pulito"], ans:0, d:1, fact:"Eric Clapton's famous gritty tone on the 1966 Bluesbreakers \"Beano\" album came straight from plugging a Les Paul into a Marshall amp with everything turned to 10.", fact_it:"Il famoso suono graffiante di Eric Clapton nell'album \"Beano\" dei Bluesbreakers, del 1966, veniva semplicemente da una Les Paul attaccata a un Marshall con tutte le manopole a 10."},
@@ -139074,7 +139082,7 @@ function mqGenBassOctave(d) {
     ans: 0, d: tier,
     vis: { t: 'fret', inst: five ? 'bass5' : 'bass',
            lo: Math.max(1, Math.min(f, answer) - 1), hi: Math.max(f, answer) + 1,
-           dots: [{ s: s, f: f }] },
+           dots: [{ s: s, f: f }], target: s + 2 },
     fact: mqGenBlurbPick('bo:' + s + ':' + f, MQ_BASS_OCT_FACTS)[0],
     fact_it: mqGenBlurbPick('bo:' + s + ':' + f, MQ_BASS_OCT_FACTS)[1]
   };
@@ -139239,7 +139247,7 @@ function mqGenGtrUnison(d) {
     opts_it: [labelIt(answer)].concat(wrong.map(labelIt)),
     ans: 0, d: tier,
     vis: { t: 'fret', inst: 'guitar', lo: Math.max(1, Math.min(f, answer) - 1),
-           hi: Math.max(f, answer) + 1, dots: [{ s: s, f: f }] },
+           hi: Math.max(f, answer) + 1, dots: [{ s: s, f: f }], target: s + 1, nums: true },
     fact: gap === 4
       ? 'Everywhere else on the neck the same note sits five frets back on the string above, but between the G and B strings it is four. Every shape a guitarist knows changes at that one crossing.'
       : 'A unison sits five frets back on the string above, which is what makes a shape moveable. The G and B strings are the exception, and there the gap closes to four.',
@@ -139502,14 +139510,14 @@ function mqStickingSvg(items) {
   items.forEach(function (it) {
     if (it.bar) {
       o += '<line x1="' + (x + 7) + '" y1="' + (Y - 18) + '" x2="' + (x + 7) + '" y2="' + (Y + 4)
-         + '" stroke="' + col + '" stroke-width="1" opacity=".45"/>';
+         + '" stroke="' + col + '" stroke-width="1.8" opacity=".5"/>';
       x += 14; return;
     }
     for (var g = 0; g < it.g.length; g++) {
       o += '<text x="' + (x + step * 0.22) + '" y="' + (Y - 6) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="' + col + '" opacity=".85">' + it.g[g] + '</text>';
       x += step * 0.45;
     }
-    o += '<text x="' + (x + step / 2) + '" y="' + Y + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="' + col + '">' + it.h + '</text>';
+    o += '<text x="' + (x + step / 2) + '" y="' + Y + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="21" font-weight="700" fill="' + col + '">' + it.h + '</text>';
     x += step;
   });
   return { svg: o, width: W, height: H };
@@ -139557,7 +139565,7 @@ function mqDrumStaffSvg(v) {
   var H = top + gap * 4 + 34;
   var yOf = function (st) { return top + gap * 4 - st * (gap / 2); };
   var o = '';
-  for (var l = 0; l < 5; l++) o += '<line x1="12" y1="' + (top + l * gap) + '" x2="' + (W - 12) + '" y2="' + (top + l * gap) + '" stroke="' + soft + '" stroke-width="1"/>';
+  for (var l = 0; l < 5; l++) o += '<line x1="12" y1="' + (top + l * gap) + '" x2="' + (W - 12) + '" y2="' + (top + l * gap) + '" stroke="' + soft + '" stroke-opacity="0.8" stroke-width="1.5"/>';
   // Neutral clef: two thick bars, as on every drum chart.
   o += '<rect x="18" y="' + (top + gap) + '" width="3" height="' + (gap * 2) + '" fill="' + col + '"/>'
      + '<rect x="24" y="' + (top + gap) + '" width="3" height="' + (gap * 2) + '" fill="' + col + '"/>';
@@ -139567,7 +139575,7 @@ function mqDrumStaffSvg(v) {
   var step = span / n, xs = [];
   var head = function (x, p) {
     var k = MQ_KIT[p], y = yOf(k.st), c = col, s = '';
-    if (k.st >= 10) s += '<line x1="' + (x - 8) + '" y1="' + yOf(10) + '" x2="' + (x + 8) + '" y2="' + yOf(10) + '" stroke="' + soft + '" stroke-width="1"/>';
+    if (k.st >= 10) s += '<line x1="' + (x - 8) + '" y1="' + yOf(10) + '" x2="' + (x + 8) + '" y2="' + yOf(10) + '" stroke="' + soft + '" stroke-opacity="0.8" stroke-width="1.5"/>';
     // An X head is drawn the same width as a round one, so a cymbal and a drum
     // in the same column share one stem and line up on it.
     if (k.x) s += '<path d="M' + (x - XH) + ' ' + (y - XH) + 'L' + (x + XH) + ' ' + (y + XH) + 'M' + (x - XH) + ' ' + (y + XH) + 'L' + (x + XH) + ' ' + (y - XH) + '" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>';
@@ -139594,7 +139602,7 @@ function mqDrumStaffSvg(v) {
       var flX = feet.some(function (p) { return MQ_KIT[p].st === fl && MQ_KIT[p].x; });
       o += '<line x1="' + (x - SX) + '" y1="' + (yOf(fl) + (flX ? XH : 0.5)) + '" x2="' + (x - SX) + '" y2="' + c.dnBot + '" stroke="' + sc + '" stroke-width="1.2"/>';
     }
-    if (c.mark) o += '<path d="M' + (x - 5) + ' 2L' + (x + 5) + ' 2L' + x + ' 10Z" fill="' + col + '"/>';
+    if (c.mark) o += '<path d="M' + (x - 5) + ' 2L' + (x + 5) + ' 2L' + x + ' 10Z" fill="' + mqMarkColor() + '"/>';
     if (c.acc) o += '<path d="M' + (x - 1) + ' ' + (top - 17) + 'L' + (x + 8) + ' ' + (top - 14) + 'L' + (x - 1) + ' ' + (top - 11) + '" fill="none" stroke="' + col + '" stroke-width="1.2"/>';
   });
   // Beams: one per beat, across the stems that beat holds. Hands beam on top,
@@ -139859,72 +139867,101 @@ var MQ_INK_SOFT = 'var(--text-dim)';
 //   - lane height near square reads as a neck, a tall lane reads as a grid
 //   - SVG attributes cannot resolve var(), so every color arrives concrete
 function mqFretboardSvg(opts) {
+  // Redrawn Nov 2026. The old board was capped at 118px by mqVisHtml with
+  // labels drawn at 6.6 and 8 units, which came out about 5px on a phone, and
+  // its lines sat at 20 to 45 percent opacity: Daniele could not read it.
+  // Wider cells, a real nut at fret 1, frets and strings you can see, strings
+  // that thicken toward the bass, and the marked note in the pack color.
   opts = opts || {};
   var it = SR_FRETS[opts.inst || 'bass'] || SR_FRETS.bass;
   var lo = (opts.lo == null) ? 1 : opts.lo;
   var hi = (opts.hi == null) ? lo + 4 : opts.hi;
   var showOpen = !!opts.open;
   if (showOpen && lo === 0) lo = 1;   // the open column IS fret zero; drawing both duplicates it
-  var ink = opts.color || '#e8e8ea', soft = opts.lineColor || '#9aa0a6';
-  var accent = opts.accent || ink;
+  var dim = opts.lineColor || 'var(--text-dim)', ink = opts.color || 'var(--text)';
+  // The mark takes the pack color. Outside the quiz band (the review list)
+  // --mq2-pack is not set, so it falls back to the app accent.
+  // On the light themes the vivid pack color is too pale on a pale band, so
+  // the mark takes the pack's ink color there, as the band border does.
+  var _lt = document.body && document.body.classList.contains('light');
+  var mark = opts.accent || (_lt ? 'var(--mq2-ink, var(--accent))' : 'var(--mq2-pack, var(--accent))');
 
   var rows = []; for (var i = 0; i < it.open.length; i++) rows.push(i);
   rows.reverse();                       // highest string on the top line, tab order
   var S = rows.length, nf = hi - lo + 1;
-  var OPENW = showOpen ? 26 : 0, CELL = 30, LANE = 24, NAMEW = 15;
-  var head = NAMEW + OPENW, W = head + nf * CELL;
-  var BOARD = LANE * S, LABEL = 9, H = BOARD + LABEL;
+  // Five frets get 60-unit cells. A wider span (the bass octave questions run
+  // up to 15 frets) shares the same width, so the board never outgrows the band.
+  var CELL = nf <= 5 ? 60 : Math.max(22, Math.round(300 / nf));
+  // nums: the stem names strings by number, so the names column shows them.
+  // target: the string the answer is on. Drawn in the mark color with a ?
+  // at its end, so a question about another string points at it.
+  var tgt = (opts.target == null) ? -1 : opts.target;
+  var NAMEW = opts.nums ? 38 : 24, OPENW = showOpen ? 34 : 0, LANE = 21, TOP = 8, LABEL = 22;
+  var TAGW = tgt >= 0 ? 26 : 0;
+  var x0 = NAMEW + OPENW, W = x0 + nf * CELL + 6 + TAGW, BOARD = LANE * (S - 1);
+  var H = TOP + BOARD + TOP + LABEL;
+  var numSize = CELL >= 40 ? 13 : 10.5;
 
-  function fretX(f) { return head + (f - lo + 0.5) * CELL; }
+  function fretX(f) { return x0 + (f - lo + 0.5) * CELL; }
   function openX()  { return NAMEW + OPENW / 2; }
-  function laneY(r) { return (r + 0.5) * LANE; }
+  function laneY(r) { return TOP + r * LANE; }
   function esc(s)   { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  var MONO = 'JetBrains Mono, monospace';
 
   var o = [];
-  o.push('<rect x="0" y="0" width="' + W + '" height="' + BOARD + '" rx="6" fill="none" stroke="' + soft + '" stroke-opacity="0.5"/>');
-  o.push('<line x1="' + head + '" y1="0" x2="' + head + '" y2="' + BOARD + '" stroke="'
-       + (showOpen ? ink : soft) + '" stroke-opacity="' + (showOpen ? 1 : 0.5)
-       + '" stroke-width="' + (showOpen ? 3 : 1.5) + '"/>');
-  for (var f = lo; f <= hi; f++)
-    o.push('<line x1="' + (fretX(f) + CELL / 2) + '" y1="0" x2="' + (fretX(f) + CELL / 2)
-         + '" y2="' + BOARD + '" stroke="' + soft + '" stroke-opacity="0.22" stroke-width="1"/>');
-  rows.forEach(function (s, r) {
-    o.push('<line x1="' + NAMEW + '" y1="' + laneY(r) + '" x2="' + W + '" y2="' + laneY(r)
-         + '" stroke="' + soft + '" stroke-opacity="0.45" stroke-width="'
-         + Math.max(0.7, 1.7 - s * 0.2) + '"/>');
-  });
+  o.push('<rect x="' + x0 + '" y="' + (TOP - 6) + '" width="' + (nf * CELL) + '" height="' + (BOARD + 12)
+       + '" rx="4" fill="' + ink + '" fill-opacity="0.05"/>');
   [3,5,7,9,12,15,17,19,21,24].forEach(function (f) {
     if (f < lo || f > hi) return;
-    var mid = BOARD / 2;
-    function dot(y) { o.push('<circle cx="' + fretX(f) + '" cy="' + y + '" r="2.8" fill="' + soft + '" fill-opacity="0.18"/>'); }
-    if (f % 12 === 0) { dot(mid - LANE * 0.75); dot(mid + LANE * 0.75); } else dot(mid);
+    var mid = TOP + BOARD / 2;
+    function dot(y) { o.push('<circle cx="' + fretX(f) + '" cy="' + y + '" r="4.5" fill="' + ink + '" fill-opacity="0.22"/>'); }
+    if (f % 12 === 0) { dot(mid - LANE); dot(mid + LANE); } else dot(mid);
   });
-  for (var f2 = lo; f2 <= hi; f2++) {
-    o.push('<text x="' + fretX(f2) + '" y="' + (BOARD + LABEL - 2) + '" text-anchor="middle" font-size="6.6" fill="'
-         + soft + '" fill-opacity="0.62" font-family="monospace">' + f2 + '</text>');
+  if (lo === 1)
+    o.push('<rect x="' + (x0 - 3) + '" y="' + (TOP - 6) + '" width="6" height="' + (BOARD + 12)
+         + '" rx="1.5" fill="' + ink + '" fill-opacity="0.9"/>');
+  else
+    o.push('<line x1="' + x0 + '" y1="' + (TOP - 6) + '" x2="' + x0 + '" y2="' + (TOP + BOARD + 6)
+         + '" stroke="' + dim + '" stroke-opacity="0.55" stroke-width="1.5"/>');
+  for (var f = lo; f <= hi; f++) {
+    var fx = x0 + (f - lo + 1) * CELL;
+    o.push('<line x1="' + fx + '" y1="' + (TOP - 6) + '" x2="' + fx + '" y2="' + (TOP + BOARD + 6)
+         + '" stroke="' + dim + '" stroke-opacity="0.6" stroke-width="2"/>');
   }
   rows.forEach(function (s, r) {
+    var isT = s === tgt, endX = W - 6 - TAGW;
+    o.push('<line x1="' + (showOpen ? NAMEW + 4 : x0) + '" y1="' + laneY(r) + '" x2="' + endX
+         + '" y2="' + laneY(r) + '" stroke="' + (isT ? mark : ink) + '" stroke-opacity="' + (isT ? 1 : 0.7)
+         + '" stroke-width="' + ((isT ? 1.4 : 0.9) + (S - 1 - s) * 0.32).toFixed(2) + '"/>');
+    if (isT) o.push('<circle cx="' + (endX + 15) + '" cy="' + laneY(r) + '" r="9" fill="none" stroke="'
+         + mark + '" stroke-width="1.8"/><text x="' + (endX + 15) + '" y="' + (laneY(r) + 4.5)
+         + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + mark + '" font-family="'
+         + MONO + '">?</text>');
     var nm = srNoteLabel({ letter: rrMidiToStaff(it.open[s]).letter,
                            acc: srIsBlack(it.open[s]) ? '#' : '', oct: null });
-    o.push('<text x="' + (NAMEW / 2) + '" y="' + (laneY(r) + 3) + '" text-anchor="middle" font-size="8" fill="'
-         + soft + '" font-family="monospace">' + esc(nm) + '</text>');
+    // String 1 is the highest, as players count them.
+    if (opts.nums) nm = (S - s) + ' ' + nm;
+    o.push('<text x="' + (NAMEW / 2) + '" y="' + (laneY(r) + 4) + '" text-anchor="middle" font-size="11.5"'
+         + ' font-weight="700" fill="' + (isT ? mark : dim) + '" font-family="' + MONO + '">' + esc(nm) + '</text>');
   });
+  for (var f2 = lo; f2 <= hi; f2++)
+    o.push('<text x="' + fretX(f2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="' + numSize
+         + '" font-weight="700" fill="' + dim + '" font-family="' + MONO + '">' + f2 + '</text>');
+  if (showOpen)
+    o.push('<text x="' + openX() + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10"'
+         + ' font-weight="700" fill="' + dim + '" font-family="' + MONO + '">' + ((typeof progState !== 'undefined' && progState && progState.lang === 'it') ? 'vuoto' : 'open') + '</text>');
   (opts.dots || []).forEach(function (d) {
     var r = rows.indexOf(d.s);
     if (r === -1) return;
-    var x = (d.f === 0) ? openX() : fretX(d.f), y = laneY(r);
     if (d.f === 0 && !showOpen) return;
-    var col = d.hollow ? 'none' : accent;
-    o.push('<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + col + '" fill-opacity="'
-         + (d.hollow ? 0 : 0.9) + '" stroke="' + accent + '" stroke-width="1.4"/>');
-    if (d.label) o.push('<text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" font-size="8"'
-         // NOT a fixed near-black. The dot is filled with `accent`, which is
-         // var(--text): near-white on a dark band and near-black on a light one.
-         // A fixed dark label therefore read fine in dark mode and vanished in
-         // light, where it was near-black type on a near-black dot. var(--surface)
-         // is the opposite of --text in both modes by definition, so the letter
-         // contrasts with its dot whichever way round the theme is.
-         + ' font-family="monospace" font-weight="600" fill="' + (d.hollow ? accent : 'var(--surface)') + '">'
+    var x = (d.f === 0) ? openX() : fretX(d.f), y = laneY(r);
+    o.push('<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + mark + '" fill-opacity="0.22"/>');
+    o.push('<circle cx="' + x + '" cy="' + y + '" r="9.5" fill="' + (d.hollow ? 'var(--surface)' : mark)
+         + '" stroke="' + mark + '" stroke-width="2"/>');
+    // var(--surface) is dark on the dark themes and pale on the light ones, so
+    // the letter always contrasts with a dot filled in the pack color.
+    if (d.label) o.push('<text x="' + x + '" y="' + (y + 4.2) + '" text-anchor="middle" font-size="12"'
+         + ' font-weight="700" font-family="' + MONO + '" fill="' + (d.hollow ? mark : 'var(--surface)') + '">'
          + esc(d.label) + '</text>');
   });
   return { svg: o.join(''), width: W, height: H };
@@ -139935,7 +139972,7 @@ function mqRhythmSvg(notes) {
   var col = MQ_INK;
   var total = notes.reduce(function (s, n) { return s + n.q; }, 0) || 1;
   var x0 = 26, span = W - 58, x = x0;
-  var out = '<line x1="16" y1="' + Y + '" x2="' + (W - 16) + '" y2="' + Y + '" stroke="' + col + '" stroke-width="1.1" opacity=".5"/>'
+  var out = '<line x1="16" y1="' + Y + '" x2="' + (W - 16) + '" y2="' + Y + '" stroke="' + col + '" stroke-width="1.6" opacity=".6"/>'
           + '<line x1="16" y1="' + (Y - 13) + '" x2="16" y2="' + (Y + 13) + '" stroke="' + col + '" stroke-width="1.6"/>'
           + '<line x1="' + (W - 16) + '" y1="' + (Y - 13) + '" x2="' + (W - 16) + '" y2="' + (Y + 13) + '" stroke="' + col + '" stroke-width="1.6"/>';
   // Rests and triplets: rrRestSvg and the triplet bracket already ship for the
@@ -139985,6 +140022,13 @@ function mqRhythmSvg(notes) {
   }
   return { svg: out, width: W, height: H };
 }
+// The pack color for the thing a diagram points at. On the light themes the
+// vivid pack color is too pale on a pale band, so it takes the pack's ink color.
+function mqMarkColor() {
+  var lt = document.body && document.body.classList.contains('light');
+  return lt ? 'var(--mq2-ink, var(--accent))' : 'var(--mq2-pack, var(--accent))';
+}
+
 function mqVisHtml(vis) {
   if (!vis) return '';
   try {
@@ -139994,12 +140038,21 @@ function mqVisHtml(vis) {
     else if (vis.t === 'drumstaff') r = mqDrumStaffSvg(vis);
     else if (vis.t === 'fret') r = mqFretboardSvg(Object.assign({}, vis,
              { color: MQ_INK, lineColor: MQ_INK_SOFT }));
-    else r = pitchedStaffSvg(vis.chords || [], vis.clef || 'treble',
-             { width: 300, keySig: vis.keySig || null, spell: vis.spell || null,
+    else {
+      // A short staff (one to three columns, small key signature) gets a
+      // narrower viewBox, so it draws about 25% bigger in the same band.
+      var _nc = (vis.chords || []).length;
+      var _sw = (_nc <= 3 && !(vis.keySig && vis.keySig.n > 3)) ? 240 : 300;
+      r = pitchedStaffSvg(vis.chords || [], vis.clef || 'treble',
+             { width: _sw, lineW: 1.5, lineOpacity: 0.85, keySig: vis.keySig || null, spell: vis.spell || null,
                accs: vis.accs || null, anchorCenter: true,
                color: MQ_INK, lineColor: MQ_INK_SOFT });
+    }
+    // Both used to be capped at 118px, where fretboard labels shrank to about
+    // 5px on a phone. The fretboard gets 160, the rest 150 (Nov 2026).
+    var mh = vis.t === 'fret' ? 160 : 150;
     return '<svg viewBox="0 0 ' + r.width + ' ' + r.height + '" width="100%" '
-         + 'style="max-height:118px;display:block;margin:0 auto">' + r.svg + '</svg>';
+         + 'style="max-height:' + mh + 'px;display:block;margin:0 auto">' + r.svg + '</svg>';
   } catch (e) { return ''; }
 }
 
@@ -140547,6 +140600,11 @@ function mq2RenderQ(q, dispOpts, col) {
     return String(mqTrimOpt(o, { q: mqL(q, 'q'), opts: dispOpts })).replace(/<[^>]+>/g, '').length <= 2;
   });
   grid.classList.toggle('nokeys', _bare);
+  // Long answers (any over 22 characters) stop at 16px and sit centered in
+  // the space under the key. Pushed to the largest size that fit, three-line
+  // answers filled each card edge to edge and read as cramped (Nov 2026,
+  // Daniele picked this from four mockups).
+  grid.classList.toggle('longans', !_bare && longest > 22);
   ['A', 'B', 'C', 'D'].forEach(function (ltr, i) {
     if (!dispOpts[i]) return;
     var btn = document.createElement('button');
@@ -140623,8 +140681,10 @@ function mq2FitOpts() {
     }
     return true;
   };
+  var _cap = grid.classList.contains('longans') ? 16 : 99;
   for (var s = 0; s < MQ2_OPT_SIZES.length; s++) {
     var px = MQ2_OPT_SIZES[s];
+    if (px > _cap) continue;
     opts.forEach(function (o) { o.style.fontSize = px + 'px'; });
     if (fits()) return;
   }
