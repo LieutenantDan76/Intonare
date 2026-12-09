@@ -139367,28 +139367,36 @@ function mqGenTranspose(d) {
   var tr = mqTierPickW(MQ_TRANSPOSERS.map(function (x) { return x; }), d);
   if (!tr) return null;
   d = tr.tier;
-  var letters = MQ_LET.slice(), li = MQ_LET.indexOf(mqGPick(letters));
-  var written = mqN(li, 0, 4), sound = mqNAdd(written, tr.ls, tr.semi);
-  if (!sound || !mqSpellOk([sound])) return null;
-  var up = mqNAdd(written, -tr.ls, -tr.semi);
-  var cand = [];
-  var seenS = {}; seenS[mqNName(sound)] = 1;
+  var li = Math.floor(Math.random() * 7);
+  // About four in ten go the other way: the concert note is given and the
+  // player must say what to read. That is the direction a lead sheet needs.
+  var reverse = Math.random() < 0.4;
+  var given = mqN(li, 0, 4);
+  var ans = reverse ? mqNAdd(given, -tr.ls, -tr.semi) : mqNAdd(given, tr.ls, tr.semi);
+  if (!ans || !mqSpellOk([ans])) return null;
+  var back = reverse ? mqNAdd(given, tr.ls, tr.semi) : mqNAdd(given, -tr.ls, -tr.semi);
+  var cand = [], seenS = {}; seenS[mqNName(ans)] = 1;
   var push = function (n) { if (n && mqSpellOk([n]) && !seenS[mqNName(n)] && cand.length < 6) { seenS[mqNName(n)] = 1; cand.push(n); } };
-  push(written); push(up);
+  push(given); push(back);
   var other = MQ_TRANSPOSERS.filter(function (x) { return x.semi !== tr.semi; }); mqShuffle(other);
-  other.forEach(function (x) { push(mqNAdd(written, x.ls, x.semi)); });
+  other.forEach(function (x) { push(reverse ? mqNAdd(given, -x.ls, -x.semi) : mqNAdd(given, x.ls, x.semi)); });
   mqShuffle(cand);
   if (cand.length < 3) return null;
-  var all = [sound].concat(cand.slice(0, 3));
+  var all = [ans].concat(cand.slice(0, 3));
+  var art = tr.art === 'una' ? 'Una' : 'Un';
   return {
-    gkey: 'tr:' + tr.id + ':' + written.li,
-    q: 'If a ' + tr.en + ' plays a written ' + mqNName(written) + ', what note do you actually hear?',
-    q_it: 'Se ' + tr.art + ' ' + tr.it + ' suona un ' + mqNName(written, true) + ' scritto, che nota si sente davvero?',
+    gkey: 'tr:' + tr.id + ':' + given.li + (reverse ? ':r' : ''),
+    q: reverse ? 'A ' + tr.en + ' needs to sound a concert ' + mqNName(given) + '. Which note does the player read?'
+               : 'If a ' + tr.en + ' plays a written ' + mqNName(given) + ', what note do you actually hear?',
+    q_it: reverse ? art + ' ' + tr.it + ' deve far sentire un ' + mqNName(given, true) + ' reale. Quale nota legge il musicista?'
+                  : 'Se ' + tr.art + ' ' + tr.it + ' suona un ' + mqNName(given, true) + ' scritto, che nota si sente davvero?',
     opts: all.map(function (x) { return mqNName(x, false); }),
     opts_it: all.map(function (x) { return mqNName(x, true); }),
     ans: 0, d: d,
-    fact: 'On this instrument, everything sounds ' + tr.how + ' what is written.',
-    fact_it: 'Su questo strumento, tutto suona ' + tr.howIt + ' la nota scritta.'
+    fact: reverse ? 'This instrument sounds ' + tr.how + ' what is written, so the player reads the same interval higher than the concert note.'
+                  : 'On this instrument, everything sounds ' + tr.how + ' what is written.',
+    fact_it: reverse ? 'Questo strumento suona ' + tr.howIt + ' la nota scritta, quindi il musicista legge lo stesso intervallo sopra la nota reale.'
+                     : 'Su questo strumento, tutto suona ' + tr.howIt + ' la nota scritta.'
   };
 }
 
