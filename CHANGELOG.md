@@ -4,6 +4,14 @@ What changed in each release, newest first.
 
 ## v1.0.5: Search that understands what you mean
 
+- Music Quiz questions now show their topic under the pack name, like Gear & Studio or Players & Stories, before you answer. Every written question in the nine quiz packs has one, in English and Italian.
+- Every question has a level from 1 to 5 inside its difficulty. A round now climbs from the gentler questions to the harder ones inside each difficulty, as well as across them.
+- No topic can take more than 4 of a 10 question round, so a pack with one very large topic no longer plays like a single subject. The easy, medium and hard mix does not change.
+- Stats: tap a pack to see how you do in each of its topics. Packs and topics show a percent. A topic with fewer than 5 answers is dimmed until the number settles.
+- Quiz rounds now lean on question level: easy rounds draw mostly from levels 1 to 3, hard rounds from levels 3 to 5. The easy, medium and hard mix does not change.
+- A topic you miss a lot (under 50% after 10 answers) shows up a little more often. Fresh questions still come first.
+- Survival now climbs: a run starts with the gentlest questions and ends with the hardest, loosely, so no two runs deal the same order. It used to deal everything in random order.
+- Fixed the BY PACK heading in the quiz stats, which never showed.
 - The 70s pack is remastered. All 145 questions have been reworked in English and Italian, with questions that are easier to say out loud and shorter explanations.
 - The 80s pack grows from 145 to 164 questions. Many questions that read like explanations were rewritten, a batch of "who sang it" questions covers the one-hit wonders and Italian pop, one weak question was cut, and several facts that were wrong are fixed.
 - The Bass pack has 21 clearer explanations and one new question about Chris Wolstenholme.
