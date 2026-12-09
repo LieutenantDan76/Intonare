@@ -4,6 +4,10 @@ What changed in each release, newest first.
 
 ## v1.0.5: Search that understands what you mean
 
+- The 70s pack is remastered. All 145 questions have been reworked in English and Italian, with questions that are easier to say out loud and shorter explanations.
+- The 80s pack grows from 145 to 164 questions. Many questions that read like explanations were rewritten, a batch of "who sang it" questions covers the one-hit wonders and Italian pop, one weak question was cut, and several facts that were wrong are fixed.
+- The Bass pack has 21 clearer explanations and one new question about Chris Wolstenholme.
+- Smaller fixes in the Drums, Beatles, Guitar Gods and Guitar packs, including the Sexual Healing and Pete Best questions.
 - Music Quiz has a new Drums pack: 106 questions in English and Italian on famous drummers, the kit, grooves, rudiments, world percussion and studio stories. Easy rounds run about 7.5 easy, 2.5 medium and no hard questions in ten; medium runs 2, 6 and 2; hard runs none, 2.5 and 7.5. The old drums questions are gone.
 - The Drums pack also builds its own reading questions, about a third of each round: name a rudiment from its sticking, pick the count that matches a bar, name the part of the kit a marked note shows, and name a groove written on a drum staff. Each comes in easy, medium and hard.
 - Drum charts in the quiz are drawn on a real drum staff: cymbals as X notes on and above the top line, the kick in the bottom space, hands stemmed up and feet stemmed down. Flams and drags show as small grace letters in front of the main stroke.
@@ -55,6 +59,10 @@ What changed in each release, newest first.
 - Code cleanup: a lint pass removed 68 functions that nothing called, duplicate translation keys and other leftovers. Old version numbers and a few long story comments in the code were cleaned up too. Nothing you can see or hear changes.
 - The vibraphone sound used when samples have not loaded now uses the full vibraphone model with its tremolo. A second, simpler definition was overriding it with a plain bell tone.
 - New audit script: a boot test opens every tool, exercise and game in a hidden browser and fails if any of them throws an error.
+- Music Theory gets much bigger. Theory Fundamentals grows from 67 to 189 questions and Advanced Theory from 44 to 120, all in English and Italian. The new questions cover chords, intervals, key signatures, scales and modes, rhythm, reading, cadences, counterpoint, twelve-tone rows and more.
+- The difficulty levels in both theory packs are reworked to follow how students usually learn. Fundamentals covers what a school music student meets, and Advanced is for serious players and college-level study. Some questions moved from one pack to the other.
+- Several theory questions and explanations are clearer, and a few Italian answer choices that did not match the English are fixed.
+- Theory questions now come with pictures. 119 new questions in English and Italian show the notation: intervals, key signatures, relative minors, chords, modes, non-chord tones, figured bass, musical signs, 12 bar blues, chord numerals and cadences. Fundamentals goes from 189 to 284 questions and Advanced from 120 to 131. Thirteen written "What interval is X up to Y?" questions are replaced by the new interval pictures.
 
 ## v1.0.4: Practice history that counts every answer
 
