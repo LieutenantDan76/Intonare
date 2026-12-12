@@ -15,6 +15,7 @@ What changed in each release, newest first.
 - The topic line under the pack name no longer touches the question text on picture questions.
 - Easy, Medium and Hard quiz rounds now use only that level, with no easy or hard cards mixed in. The Daily quiz follows a fixed recipe of 3 easy, 5 medium and 2 hard questions, easy first.
 - iPhone: sound should now play with the silent switch on. The app asks the web view for a playback audio session as well as the native one. The debug screen also sits below the status bar now and shows the web audio session.
+- The welcome tour is shorter. The first-visit card now shows on the first visit to each section, also when you use the bottom bar. A module tour card no longer flashes in the top-left corner when it opens.
 - The bottom tab bar sits lower on iPhones, closer to the home indicator.
 - Quiz difficulty is more spread out. About 90 questions in Guitar Gods, Bass, Drums and the 80s moved to a fairer tier. Lineup questions about famous bands moved down from hard to medium, and 80s questions that a younger player would miss moved up. Two repeated questions are gone (Robby Krieger in Guitar Gods, Duck Dunn in Bass), the Pat Metheny explanation no longer says the GR-300 used MIDI, and a few answer lists no longer give away a nearby question.
 - Music Quiz questions now show their topic under the pack name, like Gear & Studio or Players & Stories, before you answer. Every written question in the nine quiz packs has one, in English and Italian.

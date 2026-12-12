@@ -22993,6 +22993,7 @@ body.sg-open #toolSurvivalGuide{
   .tp-dot.on { background:var(--accent); transform:scale(1.25); }
   .tp-count { font-size:10px; opacity:.55; letter-spacing:1px; vertical-align:middle; }
   .tour-overlay.active .tour-card { animation: tourCardIn .26s cubic-bezier(.34,1.35,.64,1); }
+  .tour-overlay.tour-wait .tour-card, .tour-overlay.tour-wait #tourSpotlight, .tour-overlay.tour-wait #tourCaret { opacity: 0 !important; animation: none !important; }
   @keyframes tourCardIn { from { opacity:0; transform:scale(.96) translateY(8px); } to { opacity:1; transform:none; } }
   .tour-card.step-anim #tourPreview,
   .tour-card.step-anim #tourTitle,
@@ -40821,6 +40822,10 @@ function setMode(m) {
   // First module of the session is now on screen; stopAllAudio's full sweep
   // is armed from here (see the note above that function).
   _everEnteredModule = true;
+  // The first-visit card for this section. It used to fire only when a module was
+  // opened from the launcher, so the bottom tab bar never showed it. Once per
+  // section either way: tourPeek remembers what it has shown.
+  try { maybeSectionTour(m); } catch (e) {}
 }
 
 // ═══════════════════════════════════════════════
@@ -55609,35 +55614,25 @@ const TOURS = {
   launcher: [
     { selector: '#lnch',
       title: 'Welcome to Intonare', titleIt: 'Benvenuto in Intonare',
-      body: 'A tuner, a metronome, a toolkit and an ear-training lab, all in one app! '
-          + "Here's where you choose which module to launch straight into.",
+      body: 'A tuner, a metronome, a toolkit and an ear-training lab in one app. Pick where to start.',
       bodyIt: "Un accordatore, un metronomo, una cassetta degli attrezzi e un laboratorio "
-          + "per l'orecchio, tutto in un'app sola! Qui scegli con quale modulo partire." },
+          + "per l'orecchio in un'app sola. Scegli da dove partire." },
     { selector: '#lnchGrid',
       title: 'The Four Modules', titleIt: 'I Quattro Moduli',
-      body: '<strong>TUNER</strong> tunes any instrument under the sun, with a simple readout '
-          + 'for students and a strobe for pros. <strong>METRO</strong> is a metronome with grooves '
-          + 'from a range of musical cultures, a full-screen visual mode and tempo ramping for '
-          + 'practice. <strong>TOOLS</strong> holds the chord and scale references, a piano, flash '
-          + 'cards and the analysis tools. <strong>TRAIN</strong> is where you practice your ear and '
-          + 'your reading, play games and take on the daily challenges.',
-      bodyIt: '<strong>TUNER</strong> accorda qualsiasi strumento esistente, con una lettura semplice '
-          + 'per gli studenti e uno strobo per i professionisti. <strong>METRO</strong> \u00e8 un '
-          + 'metronomo con groove da culture musicali diverse, una modalit\u00e0 visiva a schermo '
-          + 'intero e variazioni di tempo per esercitarti. <strong>TOOLS</strong> raccoglie le tabelle '
-          + 'di accordi e scale, un pianoforte, le carte ritmiche e gli strumenti di analisi. '
-          + '<strong>TRAIN</strong> \u00e8 dove alleni orecchio e lettura, giochi e affronti le sfide '
-          + 'quotidiane.' },
+      body: '<strong>TUNER</strong> tunes any instrument. <strong>METRO</strong> is a metronome with '
+          + 'grooves from around the world. <strong>TOOLS</strong> has chord and scale charts, a piano '
+          + 'and analysis tools. <strong>TRAIN</strong> is for ear training, reading, games and daily '
+          + 'challenges.',
+      bodyIt: '<strong>TUNER</strong> accorda qualsiasi strumento. <strong>METRO</strong> \u00e8 un '
+          + 'metronomo con groove da tutto il mondo. <strong>TOOLS</strong> ha tabelle di accordi e '
+          + 'scale, un pianoforte e strumenti di analisi. <strong>TRAIN</strong> \u00e8 per orecchio, '
+          + 'lettura, giochi e sfide quotidiane.' },
     { selector: '#lnchGrid',
       title: 'Pick One to Start', titleIt: 'Scegli da dove iniziare',
-      body: "Tap any card and you'll get a short tour of that module the first time you enter. "
-          + 'App settings live in the bar at the bottom of every screen. If you have a favorite '
-          + "module, the ring in a card's corner pins it, and the app launches straight there and "
-          + 'skips this screen.',
-      bodyIt: 'Tocca una carta e alla prima apertura parte un breve tour di quel modulo. Le '
-          + 'impostazioni sono nella barra in fondo a ogni schermata. Se hai un modulo preferito, '
-          + "l'anello nell'angolo della carta lo fissa: l'app parte direttamente da l\u00ec e salta "
-          + 'questa schermata.' },
+      body: 'Tap a card to start. Settings are in the bottom bar. The ring in a '
+          + "card's corner pins it, so the app opens there next time.",
+      bodyIt: 'Tocca una carta per iniziare. Le impostazioni sono nella barra in basso. '
+          + "L'anello nell'angolo della carta la fissa, cos\u00ec l'app si apre l\u00ec la volta dopo." },
   ],
   overview: [
     { selector: '.logo', title: 'Welcome to Intonare', titleIt: 'Benvenuto in Intonare',
@@ -56903,10 +56898,15 @@ function showStep(idx) {
   const _navKey = currentTourKey + ':' + idx;
   if (TOUR_NAV[currentTourKey] && _tourNavAppliedFor !== _navKey) {
     _tourNavAppliedFor = _navKey;
+    // The card has no position until the second pass below, so keep it and the
+    // spotlight out of sight meanwhile. Without this the card flashed in the
+    // top-left corner for a quarter second the first time a module tour opened.
+    document.getElementById('tourOverlay').classList.add('tour-wait');
     tourNavTo(currentTourKey, idx);
     setTimeout(function () { showStep(idx); }, 240);
     return;
   }
+  document.getElementById('tourOverlay').classList.remove('tour-wait');
   const target = document.querySelector(step.selector);
   // Section tours skip steps whose target isn't rendered (spotlight needs a
   // visible element). Module tours use a fixed card + preview: the text teaches
