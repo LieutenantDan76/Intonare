@@ -162,10 +162,11 @@ workflows:
           $PB -c "Delete :NSMicrophoneUsageDescription" "$PLIST" 2>/dev/null || true
           $PB -c "Add :NSMicrophoneUsageDescription string 'Intonare uses the microphone to detect the pitch of your instrument or voice for tuning and ear-training exercises. Audio is processed on your device and never recorded or transmitted.'" "$PLIST"
 
-          # Background audio, so the metronome and drones survive a screen lock.
+          # No background modes. The app stops every sound when it leaves the screen
+          # (stopAllAudio on visibilitychange), so declaring background audio would be an
+          # unused entitlement, which App Review can reject. Add it back only if the
+          # metronome is made to keep playing on a locked screen.
           $PB -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
-          $PB -c "Add :UIBackgroundModes array" "$PLIST"
-          $PB -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
 
           # Portrait only, matching the Android build.
           $PB -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true

@@ -20716,7 +20716,7 @@ body.sg-open #toolSurvivalGuide{
     right: 0;
     bottom: 0;
     border-radius: 0;
-    padding: 0 0 env(safe-area-inset-bottom);
+    padding: 0 0 max(0px, calc(env(safe-area-inset-bottom) - 14px));
     overflow: hidden;
     background: var(--glass-sheen), var(--glass-fill) !important;
     border: none !important;
@@ -22393,7 +22393,9 @@ body.sg-open #toolSurvivalGuide{
     border: none;
     border-top: 1px solid var(--border-soft);
     border-radius: 0;
-    padding: 0 0 env(safe-area-inset-bottom);
+    /* The home indicator sits in the bottom 34pt on an iPhone. Labels sat a full
+       34pt plus padding above the screen edge, so the bar looked high. 14pt less. */
+    padding: 0 0 max(0px, calc(env(safe-area-inset-bottom) - 14px));
     gap: 0;
     box-shadow: none;
     overflow: hidden;
@@ -37417,6 +37419,18 @@ function _iosSyncAudioMode(why) {
   const haveCtx = !!(typeof _sharedAudio !== 'undefined' && _sharedAudio);
   const force   = !_iosAudioEverApplied;
   if (haveCtx) _iosAudioEverApplied = true;
+  // Web layer, same decision as the native one. WebKit mutes WebAudio on the silent
+  // switch unless the page's audio session is 'playback'. The native category alone did
+  // not fix iPhones (Dec 2026 report: splash plays, metronome and piano stay silent).
+  // Only the mic-off state is forced here; see below for the mic-live case.
+  try {
+    if (navigator.audioSession) {
+      // With the mic live the native mic plugin owns the session (mode .measurement), so the
+      // web layer goes back to WebKit's own default and leaves the category alone.
+      navigator.audioSession.type = (!micLive && _iosStayLoud) ? 'playback' : 'auto';
+    }
+  } catch (e) {}
+  if (window._sampleDiag) window._sampleDiag.audioMode = 'calling native · ' + why;
   try {
     p.setAudioMode({ micLive, force, stayLoud: _iosStayLoud }).then(r => {
       if (window._sampleDiag) {
@@ -37430,6 +37444,18 @@ function _iosSyncAudioMode(why) {
     });
   } catch (e) {}
 }
+
+// One early attempt on the first touch, so the session is set even when the audio
+// engine was built by a path that skips getAudio().
+try {
+  if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios') {
+    const _iosFirstTouch = () => {
+      document.removeEventListener('touchend', _iosFirstTouch, true);
+      try { _iosSyncAudioMode('first touch'); } catch (e) {}
+    };
+    document.addEventListener('touchend', _iosFirstTouch, true);
+  }
+} catch (e) {}
 
 const _PITCH_HIST_N = 3;
 const _pitchHist = new Float32Array(_PITCH_HIST_N);
@@ -108513,7 +108539,7 @@ function _openAudioDiag() {
   // Near-fullscreen and opaque: the whole readout should fit in ONE screenshot,
   // and be legible over whatever happens to be behind it.
   box.style.cssText =
-    'position:fixed;inset:6px;z-index:99999;' +
+    'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);right:6px;bottom:calc(env(safe-area-inset-bottom, 0px) + 6px);left:6px;z-index:99999;' +
     'background:#05080b;color:#7dd3a0;border:1px solid #1f2d3a;border-radius:10px;' +
     'font:10px/1.35 ui-monospace,Menlo,monospace;padding:10px 12px;' +
     'overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.85)';
@@ -108656,6 +108682,7 @@ function _openAudioDiag() {
     L.push('  Capacitor       ' + (window.Capacitor ? ('present · ' + (window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : '?')) : 'ABSENT'));
     L.push('  App plugin      ' + ((window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) ? 'present' : (window._intonareDiagAppPlugin || 'absent (web is fine; native means deep links are dead)')));
     L.push('  audioMode       ' + ((window._sampleDiag && window._sampleDiag.audioMode) || 'not attempted'));
+    L.push('  web session     ' + (navigator.audioSession ? ('type ' + navigator.audioSession.type + ' · state ' + navigator.audioSession.state) : 'navigator.audioSession absent'));
     L.push('  Haptics bridge  ' + (window.Haptics ? 'present' : 'absent'));
     L.push('  whip sample     ' + (function () {
       try {
@@ -133799,7 +133826,7 @@ advanced_theory: {
     {q:"Which scale is made of only whole steps?", q_it:"Quale scala è fatta solo di toni interi?", opts:["Whole tone", "Chromatic", "Pentatonic", "Dorian"], opts_it:["Esatonale", "Cromatica", "Pentatonica", "Dorica"], ans:0, d:2, fact:"In his piano prelude \"Voiles,\" Debussy uses it to blur any clear sense of a home note.", fact_it:"Nel preludio per pianoforte \"Voiles\", Debussy la usa per rendere sfuggente il senso di una tonica.", sub:'scales', lv:3},
     {q:"What note do you add to a minor pentatonic scale to get the blues scale?", q_it:"Quale nota si aggiunge alla pentatonica minore per ottenere la scala blues?", opts:["The flat fifth", "The major third", "The major seventh", "The flat second"], opts_it:["La quinta diminuita", "La terza maggiore", "La settima maggiore", "La seconda minore"], ans:0, d:2, fact:"It's often called the \"blue note,\" and guitarists like to bend into it.", fact_it:"Si chiama spesso \"blue note\", e ai chitarristi piace raggiungerla con un bending.", sub:'scales', lv:3},
     {q:"What chord do you get by adding a minor seventh to a major triad?", q_it:"Che accordo si ottiene aggiungendo una settima minore a una triade maggiore?", opts:["Dominant seventh", "Major seventh", "Minor seventh", "Half-diminished seventh"], opts_it:["Settima di dominante", "Settima maggiore", "Settima minore", "Semidiminuito"], ans:0, d:2, fact:"In \"Twist and Shout,\" the Beatles climb one voice at a time until they spell out an A7.", fact_it:"In \"Twist and Shout\", i Beatles salgono una voce alla volta fino a formare un La7.", sub:'chords', lv:1},
-    {q:"What do you call the interval that splits an octave in half?", q_it:"Come si chiama l'intervallo che divide l'ottava a metà?", opts:["A tritone", "A perfect fourth", "A perfect fifth", "A major sixth"], opts_it:["Tritono", "Quarta giusta", "Quinta giusta", "Sesta maggiore"], ans:0, d:1, fact:"Can be heard in the opening riff of the song \"Black Sabbath\".", fact_it:"Si sente nel riff iniziale della canzone \"Black Sabbath\".", sub:'chords', lv:2},
+    {q:"What do you call the interval that splits an octave in half?", q_it:"Come si chiama l'intervallo che divide l'ottava a metà?", opts:["A tritone", "A perfect fourth", "A perfect fifth", "A major sixth"], opts_it:["Tritono", "Quarta giusta", "Quinta giusta", "Sesta maggiore"], ans:0, d:1, fact:"You can hear it in the opening riff of the song \"Black Sabbath\".", fact_it:"Si sente nel riff iniziale della canzone \"Black Sabbath\".", sub:'chords', lv:2},
     {q:"If you flip a major third upside down, what interval do you get?", q_it:"Se rivolti una terza maggiore, che intervallo ottieni?", opts:["A minor sixth", "A major sixth", "A minor third", "A perfect fourth"], opts_it:["Una sesta minore", "Una sesta maggiore", "Una terza minore", "Una quarta giusta"], ans:0, d:2, fact:"A flipped third always becomes a sixth, and major becomes minor.", fact_it:"Una terza rivoltata diventa sempre una sesta, e un intervallo maggiore diventa minore.", sub:'chords', lv:3},
     {q:"Which note does a sus4 chord leave out?", q_it:"Quale nota viene tolta in un accordo sus4?", opts:["The third", "The root", "The fifth", "The seventh"], opts_it:["La terza", "La fondamentale", "La quinta", "La settima"], ans:0, d:1, fact:"Without the third, the chord is neither major nor minor.", fact_it:"Senza la terza, l'accordo non è né maggiore né minore.", sub:'chords', lv:2},
     {q:"What do you call a cadence that stops on V?", q_it:"Come si chiama una cadenza che si ferma sul V grado?", opts:["Half cadence", "Plagal cadence", "Authentic cadence", "Deceptive cadence"], opts_it:["Cadenza sospesa", "Cadenza plagale", "Cadenza autentica", "Cadenza d'inganno"], ans:0, d:1, fact:"Stopping on V usually leaves a phrase feeling open, like there's more to say.", fact_it:"Fermarsi sul V di solito lascia la frase aperta, come se ci fosse altro da dire.", sub:'chords', lv:2},
