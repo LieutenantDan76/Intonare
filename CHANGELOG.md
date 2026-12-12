@@ -2,7 +2,7 @@
 
 What changed in each release, newest first.
 
-## v1.0.5: Search that understands what you mean
+## v1.1.0: A smarter quiz and friendlier tours
 
 - The mic now turns off when you leave the app or lock the screen, and turns back on when you come back. The phone's mic indicator and the battery are no longer in use while Intonare is out of sight.
 - The mic now follows the screen. It turns on in the tuner, the pitch tools, the sing and play exercises and the metronome Analyze tab, and turns off everywhere else. If you turn it off by hand, it stays off until you tap it.
@@ -16,6 +16,7 @@ What changed in each release, newest first.
 - Easy, Medium and Hard quiz rounds now use only that level, with no easy or hard cards mixed in. The Daily quiz follows a fixed recipe of 3 easy, 5 medium and 2 hard questions, easy first.
 - iPhone: sound should now play with the silent switch on. The app asks the web view for a playback audio session as well as the native one. The debug screen also sits below the status bar now and shows the web audio session.
 - The welcome tour is shorter. The first-visit card now shows on the first visit to each section, also when you use the bottom bar. A module tour card no longer flashes in the top-left corner when it opens.
+- Tours look friendlier. The welcome tour opens with a real welcome and lists the four sections. Tour cards show the key idea in larger type, with the details below. The first-visit card for each section now says "Quick tour", names the section and has a clear "Not now" button. Tapping "Not now" shows a short hint that you can press and hold the title to bring the tour back. The mic hint no longer shows behind a tour card. Several tour lines, section subtitles, game result messages and a few more messages are plainer.
 - The bottom tab bar sits lower on iPhones, closer to the home indicator.
 - Quiz difficulty is more spread out. About 90 questions in Guitar Gods, Bass, Drums and the 80s moved to a fairer tier. Lineup questions about famous bands moved down from hard to medium, and 80s questions that a younger player would miss moved up. Two repeated questions are gone (Robby Krieger in Guitar Gods, Duck Dunn in Bass), the Pat Metheny explanation no longer says the GR-300 used MIDI, and a few answer lists no longer give away a nearby question.
 - Music Quiz questions now show their topic under the pack name, like Gear & Studio or Players & Stories, before you answer. Every written question in the nine quiz packs has one, in English and Italian.

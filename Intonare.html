@@ -1,7 +1,7 @@
 <!-- Copyright 2025 Daniele Citti. All rights reserved.
      Source available for personal testing only.
      See LICENSE for full terms. -->
-<!-- INTONARE_VERSION: 1.0.5 -->
+<!-- INTONARE_VERSION: 1.1.0 -->
 <!DOCTYPE html>
 <html lang="en" style="background:#000000;color-scheme:dark">
 <head>
@@ -21904,8 +21904,11 @@ body.sg-open #toolSurvivalGuide{
     box-shadow: 0 8px 24px rgba(0,0,0,0.3); animation: tour-peek-in 0.4s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes tour-peek-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .tour-peek-text { flex: 1; min-width: 0; }
-  .tour-peek-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 2px; }
-  .tour-peek-line { font-size: 12px; line-height: 1.35; opacity: 0.9; }
+  .tour-peek-kicker { font-size: 8.5px; letter-spacing: 2px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+  .tour-peek-title { font-family: 'Fraunces', Georgia, serif; font-size: 16px; font-weight: 600; line-height: 1.2; margin-bottom: 2px; }
+  .tour-peek-line { font-size: 11px; line-height: 1.35; color: var(--text-dim); }
+  .tour-peek-btns { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+  .tour-peek-later { padding: 5px 8px; border: 0; background: transparent; color: var(--text-dim); font-size: 9px; letter-spacing: 1.5px; font-weight: 600; }
   .tour-peek-go { flex: none; padding: 8px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
     background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 10px; letter-spacing: 1.5px; font-weight: 700; }
   .tour-peek-x { flex: none; width: 28px; height: 28px; border: 0; background: transparent; color: inherit; opacity: 0.6; font-size: 20px; line-height: 1; }
@@ -23036,7 +23039,7 @@ body.sg-open #toolSurvivalGuide{
   /* Auto-tour opt-out prompt: dimmed backdrop + centered card (no spotlight) */
   #autoTourPrompt { background: rgba(0,0,0,.6); }
   #autoTourPrompt.active { display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .tour-replay-note { color: #7fe7c4; font-size: 12px; opacity: .9; }
+  .tour-replay-note { display: block; margin-top: 10px; color: #7fe7c4; font-size: 11px; opacity: .9; }
   /* Light mode: the mint accent vanishes on the mint card. Inherit the card's
      pinned --text-dim (7.2:1 on every theme surface, see the block above) and
      let the <strong> keep the accent for the one phrase that matters. */
@@ -23110,6 +23113,12 @@ body.sg-open #toolSurvivalGuide{
     margin-bottom: 14px;
     font-family: 'JetBrains Mono','GlyphFix', monospace;
   }
+  .tour-lead { font-family: 'Fraunces', Georgia, serif; font-size: 16px; line-height: 1.35; font-weight: 500; color: var(--text); }
+  .tour-detail { font-size: 11.5px; line-height: 1.55; color: var(--text-dim); margin-top: 7px; }
+  .tour-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .tour-mods li { display: flex; gap: 12px; align-items: baseline; }
+  .tour-mods b { font-family: 'Bebas Neue','GlyphFix', sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 1.5px; min-width: 58px; color: var(--text); }
+  .tour-mods span { font-size: 12px; line-height: 1.4; color: var(--text-dim); }
   .tour-actions { display: flex; gap: 6px; }
   .tour-btn {
     padding: 8px 14px;
@@ -31172,7 +31181,7 @@ try {
         <button class="train-back" onclick="exitToolFolder()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="folder_harmony_title">HARMONY</div>
-          <div class="train-subtitle" data-i18n="folder_harmony_subtitle">shapes · voicings · movement</div>
+          <div class="train-subtitle" data-i18n="folder_harmony_subtitle">chord charts · voicings · progressions</div>
         </div>
       </div>
       <div class="practice-hub">
@@ -31251,7 +31260,7 @@ try {
             <path d="M17 7l3 1.2v8.3a1.8 1.8 0 0 1-2.5 1.7"/>
           </svg></div>
           <div class="practice-card-title" data-i18n="tool_rc_title">RHYTHM CARDS</div>
-          <div class="practice-card-sub" data-i18n="tool_rc_sub">Rhythmic figures · hear them · tap them back</div>
+          <div class="practice-card-sub" data-i18n="tool_rc_sub">Rhythm figures · listen and tap them back</div>
         </button>
       </div>
     </div>
@@ -31262,7 +31271,7 @@ try {
         <button class="train-back" onclick="exitToolFolder()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="folder_reference_title">REFERENCE</div>
-          <div class="train-subtitle" data-i18n="folder_reference_subtitle">keys · intervals · ranges · gear</div>
+          <div class="train-subtitle" data-i18n="folder_reference_subtitle">keys · intervals · ranges · transposing</div>
         </div>
       </div>
       <div class="practice-hub">
@@ -32527,7 +32536,7 @@ try {
         <button class="train-back" onclick="exitTool()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="ex_scales_title">SCALES</div>
-          <div class="train-subtitle" data-i18n="scale_subtitle">look it up · hear it · play along</div>
+          <div class="train-subtitle" data-i18n="scale_subtitle">chart · sound · play along</div>
         </div>
       </div>
 
@@ -34264,7 +34273,7 @@ try {
   <line x1="20.1" y1="14" x2="20.1" y2="8"/>
 </svg></div>
           <div class="practice-card-title" data-i18n="card_rhythmread_title">RHYTHM READING</div>
-          <div class="practice-card-sub" data-i18n="card_rhythmread_sub">Read notation · feel the beat · tap it back</div>
+          <div class="practice-card-sub" data-i18n="card_rhythmread_sub">Read the notation and tap the rhythm</div>
         </button>
       </div>
       <div class="teach-hint" data-i18n-html="hint_rhythm_exs"><strong>Tempo Lock</strong>: the click drops out and you tap until it returns. <strong>Tempo Guess</strong>: hear an unknown BPM and name it. <strong>Polyrhythm</strong>: feel two pulse rates at once, starting with 3:2. <strong>Rhythm Reading</strong>: read percussion notation and tap it back. Normal and Hard add waltz patterns in 3/4.</div>
@@ -34328,7 +34337,7 @@ try {
         <button class="train-back" onclick="exitGames()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="folder_games_title">GAMES</div>
-          <div class="train-subtitle" data-i18n="folder_games_subtitle">play · compete · daily challenges</div>
+          <div class="train-subtitle" data-i18n="folder_games_subtitle">puzzles · quizzes · daily challenges</div>
         </div>
       </div>
       <div class="practice-hub">
@@ -34387,7 +34396,7 @@ try {
         <button class="train-back" onclick="exitReading()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="folder_reading_title">READING</div>
-          <div class="train-subtitle" data-i18n="folder_reading_subtitle">see it · name it · hear it</div>
+          <div class="train-subtitle" data-i18n="folder_reading_subtitle">staff notes · notation symbols</div>
         </div>
       </div>
       <div class="practice-hub">
@@ -34399,7 +34408,7 @@ try {
         <button class="practice-card-btn" onclick="enterExercise('notationcards')" data-fav-id="exercise:notationcards">
           <div class="practice-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="14" height="17" rx="2.5" opacity=".4"/><rect x="3" y="5" width="14" height="17" rx="2.5" fill="var(--surface)"/><path d="M6.4 15.6a3.6 3.6 0 0 1 7.2 0" stroke-width="1.6"/><circle cx="10" cy="14.5" r="1.15" fill="currentColor" stroke="none"/></svg></div>
           <div class="practice-card-title" data-i18n="ex_notationcards_title">NOTATION CARDS</div>
-          <div class="practice-card-sub" data-i18n="ex_notationcards_sub">symbols, markings and what they tell you to do</div>
+          <div class="practice-card-sub" data-i18n="ex_notationcards_sub">symbols and markings, and what they mean</div>
         </button>
       </div>
       <div class="teach-hint" data-i18n-html="hint_reading_exs"><strong>Staff Notes</strong>: a note appears on the staff; tap its name. Three tries, and the note sounds when the card resolves so the shape and the pitch land together.</div>
@@ -34857,7 +34866,7 @@ try {
         <button class="train-back" onclick="exitExercise()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="ex_tempo_title">TEMPO LOCK</div>
-          <div class="train-subtitle" data-i18n="ex_tempo_sub">stay in time through the silence</div>
+          <div class="train-subtitle" data-i18n="ex_tempo_sub">keep the tempo while the click is silent</div>
         </div>
       </div>
 
@@ -35293,7 +35302,7 @@ try {
         <button class="train-back" onclick="exitExercise()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="ex_rhythmread_title">RHYTHM READING</div>
-          <div class="train-subtitle" data-i18n="ex_rhythmread_sub">see it · feel it · tap it</div>
+          <div class="train-subtitle" data-i18n="ex_rhythmread_sub">read it · tap it</div>
         </div>
       </div>
 
@@ -35473,7 +35482,7 @@ try {
         <button class="train-back" onclick="exitExercise()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 7H3M3 7L7 3M3 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="train-title-block">
           <div class="train-title" data-i18n="card_singsing_title">PITCH MATCH</div>
-          <div class="train-subtitle" data-i18n="ss_subtitle">hear it · match it · hold it</div>
+          <div class="train-subtitle" data-i18n="ss_subtitle">hear a note · sing it · hold it</div>
         </div>
       </div>
 
@@ -36510,7 +36519,7 @@ try {
   <div class="progress-modal-content">
     <button class="progress-modal-close" onclick="closeProgress()">×</button>
     <div class="pm-title" data-i18n="xp_title">YOUR PROGRESS</div>
-    <div class="pm-sub" data-i18n="xp_sub">numbers go up · skills sink in</div>
+    <div class="pm-sub" data-i18n="xp_sub">levels, XP and streaks</div>
     <div class="pm-level-block">
       <div class="pm-level-label" data-i18n="xp_level">Current Level</div>
       <div class="pm-level-num" id="pmLevelNum">1</div>
@@ -36619,7 +36628,7 @@ try {
   <div class="settings-modal-content" style="max-width:380px">
     <button class="settings-modal-close" onclick="closePaywall()">×</button>
     <div class="sm-title" data-i18n="pw_title">INTONARE PRO</div>
-    <div class="sm-sub" data-i18n="pw_sub">one payment. no subscription. ever.</div>
+    <div class="sm-sub" data-i18n="pw_sub">one payment, no subscription</div>
 
     <div class="pw-tag" data-i18n="pw_tag">13 tools &middot; 7 training modules &middot; 5 games</div>
 
@@ -37019,7 +37028,7 @@ try {
 <script>
 'use strict';
 
-const INTONARE_VERSION = '1.0.5';
+const INTONARE_VERSION = '1.1.0';
 /* v1.0.0: Settings sliders move only on a sideways drag or a clean tap.
    On Android the native range input jumps the thumb the moment a finger lands,
    so scrolling the Settings panel changed Text Size or Master Volume (and a
@@ -45591,6 +45600,7 @@ function micNudge(kind) {
   try {
     var sig = (typeof mode !== 'undefined' ? mode : '') + '|' + currentTool + '|' + currentExercise + '|' + _currentMetroTab;
     if (_micNudgeFor === sig) return;
+    if (document.getElementById('tourOverlay').classList.contains('active')) return;   // not during a tour
     _micNudgeFor = sig;
     var b = document.getElementById('micBtn');
     if (!b || !b.offsetParent) return;
@@ -55566,7 +55576,7 @@ const TOURS = {
       selector: '#thmnPad',
       title: 'The Theremin',
       titleIt: 'Il Theremin',
-      body: 'A continuous-pitch instrument modeled on the Moog Etherwave. Drag on the dark surface and <strong>left&rarr;right raises the pitch</strong>. There are no keys, so the pitch glides the way it does when you wave your hand near a real theremin antenna. Set loudness with the <strong>VOLUME</strong> knob below.',
+      body: 'An instrument with continuous pitch, modeled on the Moog Etherwave. Drag on the dark surface and <strong>left&rarr;right raises the pitch</strong>. There are no keys, so the pitch glides the way it does when you wave your hand near a real theremin antenna. Set loudness with the <strong>VOLUME</strong> knob below.',
       bodyIt: 'Uno strumento a intonazione continua ispirato al Moog Etherwave. Trascina sulla superficie scura e <strong>sinistra&rarr;destra alza l&rsquo;intonazione</strong>. Niente tasti, quindi l&rsquo;intonazione scivola come quando muovi la mano vicino all&rsquo;antenna di un vero theremin. Regola il volume con la manopola <strong>VOLUME</strong> qui sotto.'
     },
     {
@@ -55601,8 +55611,8 @@ const TOURS = {
       selector: '.thmn-expand-btn',
       title: 'Two-Handed Play',
       titleIt: 'Suono a Due Mani',
-      body: 'Tap <strong>EXPAND</strong> for a full-screen landscape view: one hand glides the pitch on the wide surface while the other rides the volume bar, which is real two-handed theremin technique. You need both hands for a note. Lift the pitch hand and the note slides down and fades.',
-      bodyIt: 'Tocca <strong>ESPANDI</strong> per la vista panoramica a schermo intero: una mano scorre l&rsquo;intonazione sulla superficie ampia mentre l&rsquo;altra controlla la barra del volume, la vera tecnica theremin a due mani. Servono tutte e due le mani per fare una nota. Se alzi la mano dell&rsquo;intonazione, la nota scivola in basso e svanisce.'
+      body: 'Tap <strong>EXPAND</strong> for a full-screen landscape view: one hand glides the pitch on the wide surface while the other rides the volume bar, which is how a real theremin is played. A note needs both hands. Lift the pitch hand and the note slides down and fades.',
+      bodyIt: 'Tocca <strong>ESPANDI</strong> per la vista panoramica a schermo intero: una mano scorre l&rsquo;intonazione sulla superficie ampia mentre l&rsquo;altra controlla la barra del volume, come si suona un vero theremin. Per una nota servono entrambe le mani. Se alzi la mano dell&rsquo;intonazione, la nota scivola in basso e svanisce.'
     }
   ],
   // ── WELCOME (launcher) ──────────────────────────────────────────────────
@@ -55614,36 +55624,39 @@ const TOURS = {
   launcher: [
     { selector: '#lnch',
       title: 'Welcome to Intonare', titleIt: 'Benvenuto in Intonare',
-      body: 'A tuner, a metronome, a toolkit and an ear-training lab in one app. Pick where to start.',
-      bodyIt: "Un accordatore, un metronomo, una cassetta degli attrezzi e un laboratorio "
-          + "per l'orecchio in un'app sola. Scegli da dove partire." },
+      body: "Glad you're here. A tuner, a metronome, a toolkit and an ear-training lab, all in one app. "
+          + 'Here is a quick look around.',
+      bodyIt: "Che bello averti qui. Un accordatore, un metronomo, una cassetta degli attrezzi e un "
+          + "laboratorio per l'orecchio, tutto in un'app. Ecco un rapido giro." },
     { selector: '#lnchGrid',
-      title: 'The Four Modules', titleIt: 'I Quattro Moduli',
-      body: '<strong>TUNER</strong> tunes any instrument. <strong>METRO</strong> is a metronome with '
-          + 'grooves from around the world. <strong>TOOLS</strong> has chord and scale charts, a piano '
-          + 'and analysis tools. <strong>TRAIN</strong> is for ear training, reading, games and daily '
-          + 'challenges.',
-      bodyIt: '<strong>TUNER</strong> accorda qualsiasi strumento. <strong>METRO</strong> \u00e8 un '
-          + 'metronomo con groove da tutto il mondo. <strong>TOOLS</strong> ha tabelle di accordi e '
-          + 'scale, un pianoforte e strumenti di analisi. <strong>TRAIN</strong> \u00e8 per orecchio, '
-          + 'lettura, giochi e sfide quotidiane.' },
+      title: 'Four Places to Start', titleIt: 'Quattro Punti di Partenza',
+      body: '<ul class="tour-mods">'
+          + '<li><b>TUNER</b><span>Tune any instrument</span></li>'
+          + '<li><b>METRO</b><span>Grooves from around the world</span></li>'
+          + '<li><b>TOOLS</b><span>Chord and scale charts, a piano, analysis</span></li>'
+          + '<li><b>TRAIN</b><span>Ear training, games, daily challenges</span></li></ul>',
+      bodyIt: '<ul class="tour-mods">'
+          + '<li><b>TUNER</b><span>Accorda qualsiasi strumento</span></li>'
+          + '<li><b>METRO</b><span>Groove da tutto il mondo</span></li>'
+          + '<li><b>TOOLS</b><span>Tabelle di accordi e scale, un pianoforte, analisi</span></li>'
+          + '<li><b>TRAIN</b><span>Orecchio, giochi, sfide quotidiane</span></li></ul>' },
     { selector: '#lnchGrid',
-      title: 'Pick One to Start', titleIt: 'Scegli da dove iniziare',
-      body: 'Tap a card to start. Settings are in the bottom bar. The ring in a '
-          + "card's corner pins it, so the app opens there next time.",
-      bodyIt: 'Tocca una carta per iniziare. Le impostazioni sono nella barra in basso. '
-          + "L'anello nell'angolo della carta la fissa, cos\u00ec l'app si apre l\u00ec la volta dopo." },
+      title: 'Make It Yours', titleIt: 'Fallo Tuo',
+      body: 'Tap a card to jump in. Settings are in the bottom bar. The ring in a card\'s corner pins '
+          + 'it, so the app opens there next time.',
+      bodyIt: 'Tocca una carta per entrare. Le impostazioni sono nella barra in basso. L\'anello '
+          + "nell'angolo di una carta la fissa, cos\u00ec l'app si apre l\u00ec la prossima volta." },
   ],
   overview: [
     { selector: '.logo', title: 'Welcome to Intonare', titleIt: 'Benvenuto in Intonare',
       body: 'A tuner, reference-pitch player, metronome, and practice lab in one, built for musicians, students, and teachers. You can replay any tour by <strong>pressing and holding the title</strong> at the top.',
       bodyIt: 'Accordatore, riproduttore di riferimento, metronomo e laboratorio in uno, pensato per musicisti, studenti e insegnanti. Puoi rivedere un tour tenendo premuto il titolo in alto.' },
     { selector: '.mode-toggle', title: 'Five Sections', titleIt: 'Cinque Sezioni',
-      body: 'The bar along the bottom switches between sections, and Settings lives there too. Whatever you have open, everything else is one tap away.',
-      bodyIt: 'La barra in fondo passa da una sezione all&rsquo;altra, e le Impostazioni stanno l&igrave; con le altre. Qualunque cosa tu abbia aperto, il resto &egrave; a un tocco di distanza.' },
+      body: 'The bar along the bottom switches between sections, and Settings lives there too. Tap any icon to switch.',
+      bodyIt: 'La barra in fondo passa da una sezione all&rsquo;altra, e le Impostazioni stanno l&igrave; con le altre. Tocca un&rsquo;icona per cambiare.' },
     { selector: '#micBtn', title: 'The Mic', titleIt: 'Il Mic',
-      body: 'Tap to start listening. The mic feeds the tuner, the pitch comparison, live tempo detection, and the ear-training exercises. Your device asks for permission the first time; accept it.',
-      bodyIt: 'Tocca per iniziare ad ascoltare. Il mic alimenta l&rsquo;accordatore, il confronto di intonazione, il rilevamento del tempo e gli esercizi. Il dispositivo chiede il permesso la prima volta; accettalo.' },
+      body: 'Tap to start listening. The mic feeds the tuner, the pitch comparison, live tempo detection, and the ear-training exercises. Your device asks for permission the first time, so tap Allow.',
+      bodyIt: 'Tocca per iniziare ad ascoltare. Il mic alimenta l&rsquo;accordatore, il confronto di intonazione, il rilevamento del tempo e gli esercizi. Il dispositivo chiede il permesso la prima volta, quindi tocca Consenti.' },
     { selector: '#levelChip', title: 'Level & Progress', titleIt: 'Livello e Progresso',
       body: 'Every practice round earns XP. Tap this chip to see your level, XP toward the next, and personal bests across all exercises.',
       bodyIt: 'Ogni round di pratica guadagna XP. Tocca questo chip per vedere il tuo livello, XP verso il successivo e i record personali su tutti gli esercizi.' },
@@ -55675,7 +55688,7 @@ const TOURS = {
       title: 'Chromatic Strip',
       titleIt: 'Striscia Cromatica',
       bodyIt: 'Mostra la tua nota e quelle adiacenti. La nota attiva lampeggia; avvicinati al centro per accordare.',
-      body: 'All 12 notes laid out left to right. The note you\'re currently playing lights up, so you can see how close you are to the neighboring semitones. It helps most when a student is caught between two notes.'
+      body: 'All 12 notes laid out left to right. The note you\'re currently playing lights up, so you can see how close you are to the neighboring semitones. It is easiest to read when you sit between two notes.'
     },
     {
       selector: '.pitch-history-label',
@@ -55714,8 +55727,8 @@ const TOURS = {
 
   tools: [
     { selector: '#toolsHub', title: 'Tools', titleIt: 'Strumenti',
-      body: 'The toolbox: things to look up, play with, and measure against. Open a folder to see what&rsquo;s inside. <strong>Press and hold</strong> any card to pin it, and it turns up under the star in the header and on the launcher.',
-      bodyIt: 'La cassetta degli attrezzi: cose da consultare, con cui suonare e su cui misurarsi. Apri una cartella per vedere cosa contiene. <strong>Tieni premuta</strong> una scheda per fissarla: comparir&agrave; sotto la stella nell&rsquo;intestazione e nella schermata iniziale.' },
+      body: 'Reference charts, instruments and measuring tools. Open a folder to see what&rsquo;s inside. <strong>Press and hold</strong> any card to pin it, and it turns up under the star in the header and on the launcher.',
+      bodyIt: 'Tabelle di consultazione, strumenti e misuratori. Apri una cartella per vedere cosa contiene. <strong>Tieni premuta</strong> una scheda per fissarla: comparir&agrave; sotto la stella nell&rsquo;intestazione e nella schermata iniziale.' },
   ],
   metronome: [
     { selector: '#metroSubnav', title: 'Three Tabs', titleIt: 'Tre Schede',
@@ -55731,17 +55744,17 @@ const TOURS = {
       body: '<strong>METRO</strong> is a standard click, every beat identical. <strong>GROOVE</strong> switches to a rhythmic accent pattern: son clave, bossa, swing and more. Tap the groove name to browse the library.',
       bodyIt: '<strong>METRO</strong> &egrave; un click standard, ogni battito identico. <strong>GROOVE</strong> passa a un pattern ritmico: son clave, bossa, swing e altro. Tocca il nome del groove per sfogliare la libreria.' },
     { selector: '#tapBtn', title: 'Tap Tempo', titleIt: 'Tap Tempo',
-      body: 'Don&rsquo;t know the BPM? Tap rhythmically (at least 4 taps) and it works out the tempo from your taps. Useful when you need to match a track, or follow a conductor.',
-      bodyIt: 'Non conosci il BPM? Tocca ritmicamente (almeno 4 tocchi) e calcola il tempo. Ideale per abbinarsi a una traccia o un direttore.' },
+      body: 'Don&rsquo;t know the BPM? Tap rhythmically (at least 4 taps) and it works out the tempo from your taps. Good for matching a track.',
+      bodyIt: 'Non conosci il BPM? Tocca ritmicamente (almeno 4 tocchi) e calcola il tempo. Utile per seguire una traccia.' },
     { selector: '#mst-analyze', title: 'Live Tempo Analysis', titleIt: 'Analisi Tempo in Diretta',
-      body: 'Turn on the mic, then play or tap rhythmically. The app detects your tempo and shows whether you&rsquo;re <strong>rushing</strong>, <strong>dragging</strong>, or locking in. Use it to audit your internal clock.',
-      bodyIt: 'Attiva il mic, poi suona o tocca ritmicamente. L&rsquo;app rileva il tuo tempo e mostra se stai <strong>accelerando</strong>, <strong>rallentando</strong> o mantenendo il tempo. Usalo per valutare il tuo orologio interno.' },
+      body: 'Turn on the mic, then play or tap rhythmically. The app detects your tempo and shows whether you&rsquo;re <strong>rushing</strong>, <strong>dragging</strong>, or locking in. Use it to check your own sense of time.',
+      bodyIt: 'Attiva il mic, poi suona o tocca ritmicamente. L&rsquo;app rileva il tuo tempo e mostra se stai <strong>accelerando</strong>, <strong>rallentando</strong> o mantenendo il tempo. Usalo per controllare il tuo senso del tempo.' },
   ],
 
   practice: [
     { selector: '#practiceHub .practice-hub', title: 'Practice Lab', titleIt: 'Laboratorio di Pratica',
-      body: 'The practice side: ear, rhythm, reading, and games. <strong>Press and hold</strong> any card to pin it for quick access. Everything you finish earns XP, and the chip in the header tracks your level and streaks.',
-      bodyIt: 'Il lato pratico: orecchio, ritmo, lettura e giochi. <strong>Tieni premuta</strong> una scheda per fissarla nell&rsquo;accesso rapido. Tutto ci&ograve; che completi d&agrave; XP, e il chip nell&rsquo;intestazione segue livello e serie.' },
+      body: 'Ear training, rhythm, reading and games. <strong>Press and hold</strong> any card to pin it for quick access. Everything you finish earns XP, and the chip in the header tracks your level and streaks.',
+      bodyIt: 'Orecchio, ritmo, lettura e giochi. <strong>Tieni premuta</strong> una scheda per fissarla nell&rsquo;accesso rapido. Tutto ci&ograve; che completi d&agrave; XP, e il chip nell&rsquo;intestazione segue livello e serie.' },
   ],
 };
 
@@ -55901,12 +55914,12 @@ Object.assign(TOURS, {
       bodyIt:'<strong>Loop</strong> suona la scala in continuazione cos&igrave; puoi cantare o esercitarti senza toccare riproduci.' },
     { selector:'#scaleDroneBtn', previewSelector:'.scale-util-row',
       title:'Drone', titleIt:'Bordone',
-      body:'<strong>Drone</strong> holds the root note. Tap any degree on the tape to hear how it sits against it, which is where a scale stops being a row of notes and starts having a character.',
-      bodyIt:'Il <strong>bordone</strong> tiene la tonica. Tocca un grado sul nastro per sentire come ci suona sopra: il modo pi&ugrave; rapido per capire davvero il suono di una scala.' },
+      body:'<strong>Drone</strong> holds the root note. Tap any degree on the tape to hear how it sounds against the root. This is the fastest way to learn the sound of a scale.',
+      bodyIt:'Il <strong>bordone</strong> tiene la tonica. Tocca un grado sul nastro per sentire come suona sopra la tonica. &Egrave; il modo pi&ugrave; rapido per imparare il suono di una scala.' },
     { selector:'#scaleDiceBtn', previewSelector:'.scale-hero-top',
       title:'Explore', titleIt:'Esplora',
-      body:'Roll the <strong>dice</strong> for a random root and scale. It picks combinations you would not have thought to try.',
-      bodyIt:'Tira il <strong>dado</strong> per una tonica e una scala a caso. Utile per imbattersi in qualcosa che non avresti mai scelto.' },
+      body:'Roll the <strong>dice</strong> for a random root and scale. Good for trying combinations you would not pick yourself.',
+      bodyIt:'Tira il <strong>dado</strong> per una tonica e una scala a caso. Utile per provare combinazioni che non sceglieresti da solo.' },
   ],
   tempo: [
     { selector:'#tlBpmBig', previewSelector:'#tlBpmBig',
@@ -55919,8 +55932,8 @@ Object.assign(TOURS, {
       bodyIt:'<strong>Tocca qui</strong> a tempo. Dopo abbastanza tocchi l&rsquo;app misura il tuo BPM medio e mostra quanto sei vicino.' },
     { selector:'#tlHudBest', previewSelector:'#tlBarRow',
       title:'Your Score', titleIt:'Il Tuo Punteggio',
-      body:'Shows your measured BPM and how far off you landed. Within &plusmn;2 BPM is excellent; that&rsquo;s a tight internal clock.',
-      bodyIt:'Mostra il tuo BPM misurato e di quanto hai sbagliato. Entro &plusmn;2 BPM &egrave; eccellente; un orologio interno ben saldo.' },
+      body:'Shows your measured BPM and how far off you landed. Within &plusmn;2 BPM is excellent.',
+      bodyIt:'Mostra il tuo BPM misurato e di quanto hai sbagliato. Entro &plusmn;2 BPM &egrave; eccellente.' },
     { selector:'#tlGoBtn', previewSelector:'#tlGoBtn',
       title:'Start', titleIt:'Inizia',
       body:'Tap to play the reference click. It stops after a few bars, then it&rsquo;s your turn to tap.',
@@ -56287,8 +56300,8 @@ Object.assign(TOURS, {
       bodyIt:'Scrivi qui un&rsquo;intera riga di accordi, come <strong>Rem7 Sol7 Domaj7</strong>, e la riga trasposta appare sotto istantaneamente.' },
     { selector:'#tpChordsOut', previewSelector:'#tpChordsOut',
       title:'Read the Result', titleIt:'Leggi il Risultato',
-      body:'The transposed line appears here, ready to read on your instrument. Mostly for horn players handed a concert-pitch chart with no warning.',
-      bodyIt:'La riga trasposta appare qui, pronta da leggere sul tuo strumento, utile per i fiati con uno spartito in suono reale.' },
+      body:'The transposed line appears here, ready to read on your instrument. Useful when you have a concert-pitch chart for a transposing instrument.',
+      bodyIt:'La riga trasposta appare qui, pronta da leggere sul tuo strumento, utile se hai uno spartito in suono reale per uno strumento traspositore.' },
   ],
   roadtrip: [
     { selector:'.rt-diffstrip', previewSelector:'#rtMenu',
@@ -56327,8 +56340,8 @@ Object.assign(TOURS, {
       bodyIt:'Lo schermo tiene insieme le tue letture. A sinistra quante note hai nominato dall&rsquo;ultima volta che hai usato il diapason, al centro la nota e la sua frequenza dopo che hai risposto, e sotto i tentativi che ti restano su questa carta.' },
     { selector:'#rlpStage .rlp-fork', previewSelector:'#rlpStage',
       title:'The Fork', titleIt:'Il Diapason',
-      body:'This is the only reference tone anywhere in the module, and striking it sets your run back to zero. It&rsquo;s meant to cost you something, so that reaching for it stays a decision rather than a habit you fall into between every note.',
-      bodyIt:'Questo &egrave; l&rsquo;unico tono di riferimento in tutto il modulo, e suonarlo riporta la serie a zero. Deve costarti qualcosa, in modo che ricorrervi resti una decisione e non un&rsquo;abitudine tra una nota e l&rsquo;altra.' }
+      body:'This is the only reference tone anywhere in the module, and striking it sets your run back to zero. The cost is on purpose, so using it stays a decision and does not become a habit between notes.',
+      bodyIt:'Questo &egrave; l&rsquo;unico tono di riferimento in tutto il modulo, e suonarlo riporta la serie a zero. Il costo &egrave; voluto, cos&igrave; usarlo resta una decisione e non diventa un&rsquo;abitudine tra una nota e l&rsquo;altra.' }
   ],
   notationcards: [
     { selector:'#ncPackBtn', previewSelector:'#ncPackBtn',
@@ -56341,8 +56354,8 @@ Object.assign(TOURS, {
       bodyIt:'Usa le frecce per avanzare o tornare indietro. Toccando il contatore qui sotto si apre l&rsquo;indice, da cui puoi saltare a qualsiasi carta del mazzo, e il pulsante sulla carta mescola l&rsquo;ordine per esercitarti.' },
     { selector:'#ncTestBtn', previewSelector:'#ncTestBtn',
       title:'Test', titleIt:'Test',
-      body:'Ten symbols, multiple choice, with the name and the meaning shown once you have answered. Complete a test to earn XP and prove you are becoming a true master.',
-      bodyIt:'Dieci simboli, a scelta multipla, con il nome e il significato mostrati dopo che hai risposto. Completa un test per guadagnare XP e dimostrare che stai diventando un vero maestro.' }
+      body:'Ten symbols, multiple choice, with the name and the meaning shown once you have answered. Complete a test to earn XP.',
+      bodyIt:'Dieci simboli, a scelta multipla, con il nome e il significato mostrati dopo che hai risposto. Completa un test per guadagnare XP.' }
   ],
 
   staffread: [
@@ -56448,11 +56461,13 @@ function startTour(key) {
   // rather than a fifth branch inside the module list.
   document.getElementById('tourOverlay').dataset.fixed = (key === 'launcher') ? '1' : '0';
   document.getElementById('tourOverlay').classList.add('active');
+  try { hideMicNudge(); } catch (e) {}   // the mic bubble would sit behind the tour card
   showStep(0);
 }
 
 function endTour() {
   document.getElementById('tourOverlay').classList.remove('active');
+  setTimeout(function () { try { micSyncToScreen(); } catch (e) {} }, 600);   // bring the mic cue back after the tour
   // Land back where the module started.
   if (TOUR_NAV[currentTourKey]) { tourNavTo(currentTourKey, -1); }
   _tourNavAppliedFor = null;
@@ -56631,6 +56646,22 @@ function hideTourPeek() {
   var b = document.getElementById('tourBtn');
   if (b) b.classList.remove('tour-nudge-pulse');
 }
+// One idea first, in a larger serif line, then the rest smaller and quieter. The
+// body used to be one block of small monospace text. Bodies that already carry
+// their own markup (the module list) and very long first sentences are left alone.
+function _tourFormatBody(html) {
+  try {
+    if (/<(ul|br|div|p)\b/i.test(html)) return html;
+    var re = /([.!?])\s+(?=[A-Z<\u00c0-\u00dd])/g, m, cut = -1;
+    while ((m = re.exec(html))) {
+      var before = html.slice(0, m.index + 1);
+      if (/(e\.g|i\.e|vs|etc|approx)\.$/i.test(before)) continue;
+      cut = m.index + 1; break;
+    }
+    if (cut < 0 || cut > 120) return '<div class="tour-lead">' + html + '</div>';
+    return '<div class="tour-lead">' + html.slice(0, cut) + '</div><div class="tour-detail">' + html.slice(cut).trim() + '</div>';
+  } catch (e) { return html; }
+}
 function tourPeek(name) {
   try {
     if (name === 'chords' && typeof currentTool !== 'undefined' && currentTool === 'chords') name = 'chordtool';
@@ -56644,30 +56675,50 @@ function tourPeek(name) {
     if (typeof _micLauncherUp === 'function' && _micLauncherUp()) return;
     peeked.push(name);
     localStorage.setItem('intonare_peeks_seen', JSON.stringify(peeked));
-    var step = TOURS[name][0];
-    var isIt = progState && progState.lang === 'it';
-    var title = (isIt && step.titleIt) ? step.titleIt : (step.title || '');
-    var line  = _tourFirstSentence(_tourPlain((isIt && step.bodyIt) ? step.bodyIt : step.body));
+    var n = TOURS[name].length;
+    // The module's own name, as the header shows it, in plain capitals-to-title case.
+    var nm = '';
+    try { nm = (document.getElementById('appLogo').textContent || '').trim(); } catch (e0) {}
+    if (!nm || nm.toLowerCase() === 'intonare') nm = String(name).replace(/([a-z])([A-Z])/g, '$1 $2');
+    nm = nm.toLowerCase().replace(/(^|\s)([a-z\u00e0-\u00ff])/g, function (m0, a0, b0) { return a0 + b0.toUpperCase(); })
+           .replace(/\b(Of|The|And|To|Di|Del|Della)\b/g, function (w) { return w.toLowerCase(); });
+    nm = nm.charAt(0).toUpperCase() + nm.slice(1);
     hideTourPeek();
     var el = document.createElement('div');
     el.id = 'tourPeek';
     el.className = 'tour-peek';
     var txt = document.createElement('div');
     txt.className = 'tour-peek-text';
-    var h = document.createElement('div'); h.className = 'tour-peek-title'; h.textContent = title;
-    var l = document.createElement('div'); l.className = 'tour-peek-line';  l.textContent = line;
-    txt.appendChild(h); txt.appendChild(l);
+    var kk = document.createElement('div'); kk.className = 'tour-peek-kicker'; kk.textContent = t('tour_peek_kicker');
+    var h = document.createElement('div'); h.className = 'tour-peek-title'; h.textContent = t('tour_peek_new').replace('{name}', nm);
+    var l = document.createElement('div'); l.className = 'tour-peek-line';
+    l.textContent = n > 1 ? t('tour_peek_steps').replace('{n}', n) : t('tour_peek_one');
+    txt.appendChild(kk); txt.appendChild(h); txt.appendChild(l);
+    var btns = document.createElement('div'); btns.className = 'tour-peek-btns';
     var go = document.createElement('button');
     go.className = 'tour-peek-go'; go.textContent = t('tour_peek_show');
     go.onclick = function () { hideTourPeek(); _autoTourActive = false; startTour(); };
     var x = document.createElement('button');
-    x.className = 'tour-peek-x'; x.setAttribute('aria-label', t('tour_peek_close')); x.textContent = '×';
-    x.onclick = hideTourPeek;
-    el.appendChild(txt); el.appendChild(go); el.appendChild(x);
+    x.className = 'tour-peek-later'; x.setAttribute('aria-label', t('tour_peek_close')); x.textContent = t('tour_peek_later');
+    x.onclick = function () {
+      // Keep the card for a few seconds as a hint, so the person knows how to get the tour back.
+      if (_peekTimer) { clearTimeout(_peekTimer); _peekTimer = null; }
+      var b2 = document.getElementById('tourBtn');
+      if (b2) b2.classList.remove('tour-nudge-pulse');
+      kk.style.display = 'none';
+      h.textContent = t('tour_peek_hint');
+      h.style.fontSize = '14px';
+      l.style.display = 'none';
+      btns.style.display = 'none';
+      setTimeout(function () { el.onclick = hideTourPeek; }, 0);
+      _peekTimer = setTimeout(hideTourPeek, 5000);
+    };
+    btns.appendChild(go); btns.appendChild(x);
+    el.appendChild(txt); el.appendChild(btns);
     document.body.appendChild(el);
     var b = document.getElementById('tourBtn');
     if (b) b.classList.add('tour-nudge-pulse');
-    _peekTimer = setTimeout(hideTourPeek, 9000);
+    _peekTimer = setTimeout(hideTourPeek, 11000);
   } catch (e) {}
 }
 // The ? button shows on every screen except the launcher and a running tour.
@@ -56986,6 +57037,7 @@ function showStep(idx) {
   })();
   document.getElementById('tourTitle').textContent = ((progState.lang === 'it')&&step.titleIt)?step.titleIt:step.title;
   var _body = ((progState.lang === 'it')&&step.bodyIt)?step.bodyIt:step.body;
+  _body = _tourFormatBody(_body);
   // On the final step, remind how to replay this tour later (hold the title).
   if (idx === steps.length - 1) {
     // Every tour but this one runs inside a module, where the header title is on
@@ -56995,12 +57047,12 @@ function showStep(idx) {
     var _replay;
     if (currentTourKey === 'launcher') {
       _replay = (progState.lang === 'it')
-        ? '<br><br><span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>Impostazioni \u2192 Rivedi il Tour di Benvenuto</strong>.</span>'
-        : '<br><br><span class="tour-replay-note">\u21bb To see this again any time: <strong>Settings \u2192 Re-run Welcome Tour</strong>.</span>';
+        ? '<span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>Impostazioni \u2192 Rivedi il Tour di Benvenuto</strong>.</span>'
+        : '<span class="tour-replay-note">\u21bb To see this again any time: <strong>Settings \u2192 Re-run Welcome Tour</strong>.</span>';
     } else {
       _replay = (progState.lang === 'it')
-        ? '<br><br><span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>tieni premuto il titolo</strong> in alto.</span>'
-        : '<br><br><span class="tour-replay-note">\u21bb To see this again any time: <strong>press and hold the title</strong> at the top.</span>';
+        ? '<span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>tieni premuto il titolo</strong> in alto.</span>'
+        : '<span class="tour-replay-note">\u21bb To see this again any time: <strong>press and hold the title</strong> at the top.</span>';
     }
     _body += _replay;
   }
@@ -74638,7 +74690,7 @@ function rrRenderDiffPickerContent() {
   survLbl.innerHTML = '<svg width="10" height="14" viewBox="0 0 11 15" fill="' + _survAmber + '" style="flex-shrink:0;"><path d="M6.5 0 L0 8.5 H4.2 L3.2 15 L11 5.8 H6.2 Z"/></svg><span>' + (t('rr_survival') || 'SURVIVAL') + '</span>';
   var survSub = document.createElement('div');
   survSub.style.cssText = 'font-size:9px;color:var(--muted);line-height:1.4;';
-  survSub.textContent = t('rr_surv_sub') || '3 lives \u00b7 no preview \u00b7 rapid fire';
+  survSub.textContent = t('rr_surv_sub') || '3 lives \u00b7 no preview \u00b7 fast pace';
   survInfo.appendChild(survLbl); survInfo.appendChild(survSub);
   survTopRow.appendChild(survBar); survTopRow.appendChild(survInfo);
   survCard.appendChild(survTopRow);
@@ -92241,7 +92293,7 @@ const STRINGS = {
     tonale_credit:'Inspired by dialed.gg ♡',
     card_tonale_title:'TÓNALE', card_tonale_sub:'Hear a tone · recreate it from memory · daily challenge',
     // ── Road Trip ──
-    rt_title:'ROAD TRIP', rt_sub:'hold one pitch across the miles',
+    rt_title:'ROAD TRIP', rt_sub:'hold one note for the whole drive',
     hsub_roadtrip:'pick a route',
     card_roadtrip_title:'ROAD TRIP', card_roadtrip_sub:'Sing a pitch and hold it across the miles · pitch memory under interference', rt_hero_title:'ROAD<br>TRIP',
     rt_pick_route:'PICK YOUR ROUTE',
@@ -92268,7 +92320,7 @@ const STRINGS = {
     tonale_m_med_n:'MEDIUM',  tonale_m_med_s:'Continuous \u00b7 smaller range \u00b7 one replay',
     tonale_m_hard_n:'HARD',   tonale_m_hard_s:'Continuous · full range · no replay',
     tonale_m_insane_n:'INSANE', tonale_m_insane_s:'Full range · interfering tones follow · no replay',
-  tonale_m_easy_d:'The slider snaps to the nearest note, and you can replay as often as you need.',tonale_m_med_d:'No snapping now, so pitch slides continuously, but narrow starting range and you get one replay.',tonale_m_hard_d:'One listen across the full range with no replay to fall back on.',tonale_m_insane_d:'After each target note is played, a series of distraction tones will attempt to throw you off, remember that starting pitch!',
+  tonale_m_easy_d:'The slider snaps to the nearest note, and you can replay as often as you need.',tonale_m_med_d:'No snapping now, so pitch slides continuously, but narrow starting range and you get one replay.',tonale_m_hard_d:'One listen across the full range with no replay to fall back on.',tonale_m_insane_d:'After each target note is played, a series of distraction tones plays. Remember the starting pitch.',
   picker_or:'or',
     tonale_play_daily:'PLAY THE DAILY',
     tonale_daily:'DAILY', tonale_daily_ready:'Same 5 tones for everyone today',
@@ -92280,8 +92332,8 @@ const STRINGS = {
     tonale_next_round:'NEXT ROUND →', tonale_see_score:'SEE YOUR SCORE →',
     tonale_complete:'COMPLETE', tonale_play_again:'PLAY AGAIN', tonale_share:'SHARE', tonale_copied:'COPIED!',
     tonale_back_modes:'← BACK TO MODES', tonale_stop:'STOP', tonale_daily_view:'VIEW TODAY\u2019S RESULT', tonale_daily_already:'One shot a day. Back tomorrow.', tonale_ready:'READY?', tonale_interference:'…',
-    tonale_q_god:'Inhuman ears. Are you a tuning fork?',
-    tonale_q_great:'Sharp ears. Genuinely impressive.',
+    tonale_q_god:'Almost perfect. Excellent ear.',
+    tonale_q_great:'Sharp ears. Very close.',
     tonale_q_good:'Solid. Your ear is coming along.',
     tonale_q_ok:'Room to grow. Keep training.',
     tonale_q_bad:'Your ears filed a complaint. Try again.',
@@ -92310,7 +92362,7 @@ const STRINGS = {
     scale_root_scale:'ROOT · SCALE', scale_sustain_only:'SUSTAINING VOICES ONLY',
     metro_tab_click:'CLICK', metro_tab_analyse:'ANALYZE',
     chord_tab_player:'PLAYER', chord_tab_builder:'BUILDER',
-    scale_subtitle:'look it up · hear it · play along',
+    scale_subtitle:'chart · sound · play along',
     now_playing:'NOW PLAYING',
     riff_songs:'▶︎ SONGS',
     samples_loading:'loading samples…',
@@ -92360,7 +92412,7 @@ const STRINGS = {
     ss_prompt:'TARGET NOTE', ss_turn_on_mic:'turn on the mic, then tap NEW ROUND',
     ex_interval_title:'INTERVAL TRAINING', ex_interval_sub:'match the target interval by ear',
     ex_scales_title:'SCALES', ex_tempo_title:'TEMPO LOCK',
-    ex_tempo_sub:'stay in time through the silence',
+    ex_tempo_sub:'keep the tempo while the click is silent',
     iv_sing_or_play:'SING OR PLAY', iv_reference:'REFERENCE',
     iv_hear_again:'↻ HEAR AGAIN', iv_new_round:'▶︎ NEW ROUND',
     iv_see_reference:'\u2197 SEE THIS INTERVAL IN THE REFERENCE',
@@ -92405,7 +92457,7 @@ const STRINGS = {
     settings_calib:'Tap Calibration', settings_more:'More',
     settings_calib_btn:'⚙ Calibration',
     settings_about:'About', support_title:'Support Intonare', support_copy:'Copy',
-    ex_notationcards_title:'NOTATION CARDS', ex_notationcards_sub:'symbols, markings and what they tell you to do',
+    ex_notationcards_title:'NOTATION CARDS', ex_notationcards_sub:'symbols and markings, and what they mean',
     nc_pack_dynamics:'Dynamics', nc_pack_beginner:'Beginner',
     nc_test_btn:'\u25b6\ufe0e TEST', nc_again:'Again', nc_drill:'Drill your misses',
     nc_quit:'\u2715 QUIT', nc_to_work_on:'to work on', nc_close:'Close',
@@ -92426,7 +92478,7 @@ const STRINGS = {
     settings_feedback:'Feedback', settings_practice_section:'Practice',
     settings_hints:'Hints & Display', settings_advanced:'Advanced',
     folder_reading_title:'READING', folder_reading_sub:'Staff Notes · Notation Cards',
-    folder_reading_subtitle:'see it · name it · hear it', folder_badge_reading1:'2 exercises ›',
+    folder_reading_subtitle:'staff notes · notation symbols', folder_badge_reading1:'2 exercises ›',
     ex_staffread_title:'STAFF NOTES', ex_staffread_sub:'read the note · name it · hear it played back',
     ex_relpitch_title:'RELATIVE PITCH', ex_relpitch_sub:'Hear a note alone \u00b7 name it \u00b7 no reference first',
     rlp_tab_practice:'PRACTICE', rlp_tab_challenge:'CHALLENGE',
@@ -92605,7 +92657,7 @@ const STRINGS = {
     // Mic button labels
     mic_tap_tune:'TAP TO TUNE', mic_tap_pitch:'TAP FOR PITCH MATCH',
     mic_tap_tempo:'TAP FOR LIVE TEMPO', mic_denied:'MIC DENIED',
-    mic_denied_hint:'Mic is off for Intonare. Turn it on in your phone settings.',mic_nudge_tap:'Tap the mic to start.',tour_peek_show:'SHOW ME',tour_peek_close:'Close',
+    mic_denied_hint:'Mic is off for Intonare. Turn it on in your phone settings.',mic_nudge_tap:'Tap the mic to start.',tour_peek_show:'SHOW ME',tour_peek_close:'Close',tour_peek_kicker:'QUICK TOUR',tour_peek_new:'New to {name}?',tour_peek_steps:'{n} short steps',tour_peek_one:'A quick look',tour_peek_later:'NOT NOW',tour_peek_hint:'No problem. Press and hold the title at the top any time to see this tour.',
     mic_no_mic:'NO MIC', mic_off:'MIC OFF', mic_live:'LIVE',
     // Auto-detect / ref panel badges, 
     // Tools hub
@@ -92616,7 +92668,7 @@ const STRINGS = {
     light_brightness:'Light Brightness', light_soft:'SOFT', light_bright:'BRIGHT',
     dark_depth:'Dark Depth', dark_flat:'FLAT', dark_soft:'LIFTED',
     prog_voice:'CHORD VOICE', prog_voice_synth:'SYNTH',
-    prog_voice_loading:'Loading samples\u2026', prog_voice_failed:'Samples unavailable \u2014 using synth',
+    prog_voice_loading:'Loading samples\u2026', prog_voice_failed:'Samples unavailable. Using synth.',
     lnch_open_to:'Open To',
     notif_blocked:'Notifications are blocked. Enable them for Intonare in your device settings.',
     lnch_sub_tuner:'chromatic · instruments',
@@ -92768,13 +92820,13 @@ const STRINGS = {
     folder_pitch_title:'PITCH & SOUND', folder_pitch_sub:'Piano · Tonal Center · Theremin',
     folder_pitch_subtitle:'play · hold · glide',
     folder_harmony_title:'HARMONY', folder_harmony_sub:'Charts · Chords · Progression',
-    folder_harmony_subtitle:'shapes · voicings · movement',
+    folder_harmony_subtitle:'chord charts · voicings · progressions',
     folder_rhythm_tools_title:'RHYTHM', folder_rhythm_tools_sub:'Drumkit · Rhythm Cards',
     folder_rhythm_tools_subtitle:'grooves · patterns',
     folder_analysis_title:'ANALYSIS & REFERENCE',
     folder_reference_title:'REFERENCE', folder_reference_hdr:'REFERENCE',
     folder_reference_sub:'Circle of Fifths · Interval Reference · Vocal Range · Scales · Survival Guide',
-    folder_reference_subtitle:'keys · intervals · ranges · gear',
+    folder_reference_subtitle:'keys · intervals · ranges · transposing',
     folder_utilities_title:'UTILITIES', folder_utilities_hdr:'UTILITIES',
     folder_utilities_sub:'Volume Meter · Transposer',
     folder_utilities_subtitle:'measure it · convert it',
@@ -92785,14 +92837,14 @@ const STRINGS = {
     folder_badge_1:'1 tool ›', folder_badge_2:'2 tools ›', folder_badge_3:'3 tools ›', folder_badge_4:'4 tools ›', folder_badge_5:'5 tools ›',
     folder_badge_ex4:'4 exercises ›', folder_badge_ex3:'3 exercises ›', folder_badge_games5:'5 games ›',
     folder_ear_sub:'Intervals · Chords · Pitch Match · Relative Pitch',
-    folder_games_title:'GAMES', folder_games_sub:'Chordle · Diadle · Tónale · Road Trip · Music Quiz', folder_games_subtitle:'play · compete · daily challenges',
+    folder_games_title:'GAMES', folder_games_sub:'Chordle · Diadle · Tónale · Road Trip · Music Quiz', folder_games_subtitle:'puzzles · quizzes · daily challenges',
     card_musicquiz_title:'MUSIC QUIZ', card_musicquiz_sub:'{q} questions · {p} packs · Quick Play, Custom & Survival',
     hint_games_exs:'<strong>Chordle</strong>: hear a chord progression and identify each chord in sequence, Wordle-style. <strong>Diadle</strong>: a short melody plays over a root note and you name the scale degree of each note, also Wordle-style. <strong>Tónale</strong>: we play a tone and you recreate it from memory, with a shared daily challenge. <strong>Road Trip</strong>: sing a pitch, hold it in your head while music tries to pull you off it, then sing it back. <strong>Music Quiz</strong>: test your music theory and trivia knowledge across hundreds of questions.',
     // Tool card titles & subs
     tool_piano_title:'PIANO', tool_piano_sub:'Play any note · tone bank · A440 · instrument reference pitches',
     tool_tonal_title:'TONAL CENTER', tool_tonal_sub:"Set a root · drone · scale display · hear what you're singing",
     tool_theremin_title:'THEREMIN', tool_theremin_sub:'Continuous pitch surface · glide & vibrato · note grid for practice',
-    tool_rc_title:'RHYTHM CARDS', tool_rc_sub:'Rhythmic figures · hear them · tap them back',
+    tool_rc_title:'RHYTHM CARDS', tool_rc_sub:'Rhythm figures · listen and tap them back',
     hsub_rc:'rhythms by ear',
     rc_tap_retry:'play to retry',
     rc_v_spoton:'SPOT ON', rc_v_close:'CLOSE', rc_v_notquite:'NOT QUITE', rc_v_off:'OFF',
@@ -92822,10 +92874,10 @@ const STRINGS = {
     tool_chords_title:'CHORDS', tool_chords_sub:'Play any chord · build from notes · dynamic name detection',
     tool_prog_title:'PROGRESSION', tool_prog_sub:'Build chord sequences · presets · groove sync · loop & play',
     tool_cof_title:'CIRCLE OF FIFTHS', tool_cof_sub:'Key relationships · relative minors · tap to explore',
-    tool_ivref_title:'INTERVAL REFERENCE', tool_ivref_sub:'Every interval \u00b7 hear it \u00b7 songs that use it',
+    tool_ivref_title:'INTERVAL REFERENCE', tool_ivref_sub:'Every interval \u00b7 sound \u00b7 example songs',
     ivref_hear:'HEAR IT', ivref_stop:'STOP', ivref_harmonic:'TOGETHER', ivref_semitone:'semitone', ivref_semitones:'semitones', ivref_up_label:'UP', ivref_down_label:'DOWN',
     iv_all:'ALL', iv_easy:'EASY', iv_medium:'MEDIUM', iv_hard:'HARD',
-    hint_ivref:'<strong>INTERVAL REFERENCE</strong> \u2014 a card for every interval. Tap <strong>HEAR IT</strong> to play the interval, and use the direction buttons to hear it ascending, descending, or as a chord. Flip through the cards with the arrows. The buttons up top filter which intervals appear in the deck. Each card lists familiar songs that open with that interval, so you have something to hum when you are trying to recognize it by ear. To drill and score yourself, head to <strong>Interval Training</strong> under the Train tab.',
+    hint_ivref:'<strong>INTERVAL REFERENCE</strong> has a card for every interval. Tap <strong>HEAR IT</strong> to play the interval, and use the direction buttons to hear it ascending, descending, or as a chord. Flip through the cards with the arrows. The buttons up top filter which intervals appear in the deck. Each card lists familiar songs that open with that interval, so you have something to hum when you are trying to recognize it by ear. To drill and score yourself, head to <strong>Interval Training</strong> under the Train tab.',
     tool_dk_sub:'Step sequencer · 10 tracks · swing · odd time sigs · 30+ grooves',
     tool_volume_title:'VOLUME METER', tool_volume_sub:'Live dB graph · hearing damage thresholds · NIOSH reference',
     tool_transpose_title:'TRANSPOSER', tool_transpose_sub:'Instrument transposition chart · chord & key transposer',
@@ -92861,8 +92913,8 @@ const STRINGS = {
     ss_none:'No results', sr_cancel:'Cancel', sr_sfx_tuner:'tuner', sr_sfx_tuning:'tuning', sr_voice_lc:'voice', sr_sfx_charts:'charts', sr_in_charts:'Charts', sr_grooves:'Grooves', sr_trills:'trills', sr_guide:'Guide', sr_guide_lc:'guide', sr_ts:'Time signature', sr_all:'All', sr_tabs:'Tabs', sr_open:'Open {n}', sr_try_fmt:'Try "{q}"', sr_recent:'RECENT', sr_suggested:'SUGGESTED', sr_goto:'GO TO', sr_try:'TRY', sr_clear:'Clear', sr_none:'Nothing found for "{q}"', ss_prev:'Previous month', ss_next_m:'Next month', ss_legend:'Days opened',
     lbl_other:'OTHER',  lbl_options:'OPTIONS', btn_close:'CLOSE', lbl_to:'to:', lbl_bass:'BASS', pn_tap_start:'tap a key to start', trp_sounds:'Sounds: ', trp_written:'Written: ', photo_loading:'LOADING PHOTO…', photo_offline:'PHOTO UNAVAILABLE', photo_soon:'PHOTO COMING SOON',
     backup_partial_restore:'This backup was saved with %n item(s) missing. Everything else will be restored.',
-    backup_partial:'Backup saved, but %n item(s) could not be included. This is a bug \u2014 please report it.',
-    backup_err_build:'Could not build the backup. Please report this \u2014 it is a bug, not a problem with your phone.',
+    backup_partial:'Backup saved, but %n item(s) could not be included. This is a bug, so please report it.',
+    backup_err_build:'Could not build the backup. Please report this. It is a bug, not a problem with your phone.',
     backup_err_sharefail:'Could not share the backup. Try again, or use a different app from the share sheet.',
     folder_rhythm:'Rhythm', folder_ear:'Ear Training', folder_games:'Games', folder_reading:'Reading',
     ui_easy:'EASY', ui_med:'MED', ui_hard:'HARD',  ui_custom:'Custom', ui_streak:'STREAK', ui_set:'SET', ui_key:'KEY', ui_strobe:'STROBE', ui_vibrato:'VIBRATO', ui_tuner:'TUNER', ui_play_in_tune:'play in tune',
@@ -92906,7 +92958,7 @@ const STRINGS = {
     haptic_engine_custom:'Haptic engine: custom patterns', haptic_engine_basic:'Haptic engine: basic taps',
     settings_splash_sound:'Launch Sound',
     pw_title:'INTONARE PRO',
-    pw_sub:'one payment. no subscription. ever.',
+    pw_sub:'one payment, no subscription',
     pw_tag:'13 tools \u00b7 7 training modules \u00b7 5 games',
     pw_blurb:'The tuner, metronome, Circle of Fifths and Polyrhythm stay free, always. Pro opens the rest: every tool, every training module, every game. Pay once and it\u2019s yours, including everything added later.',
     pw_buy:'Unlock Pro',
@@ -93116,9 +93168,9 @@ const STRINGS = {
     hint_live_tempo:"Turn on the mic and play rhythmically. The app reads your tempo and tells you whether you're rushing, dragging, or locking in.",
     hint_train_main:'<strong>TRAIN</strong>: practice exercises that earn XP. Ear Training covers interval recognition, chord identification, and pitch matching (all use the mic). Rhythm covers tempo lock, tempo guess, and polyrhythm (tap-based, no mic). Scales is the scale reference: hear any scale, drone on its root, compare it to its parent.',
     card_rhythmread_title:'RHYTHM READING',
-    card_rhythmread_sub:'Read notation · feel the beat · tap it back',
+    card_rhythmread_sub:'Read the notation and tap the rhythm',
     ex_rhythmread_title:'RHYTHM READING',
-    ex_rhythmread_sub:'see it · feel it · tap it',
+    ex_rhythmread_sub:'read it · tap it',
     rr_diff_label:'DIFFICULTY', rr_bpm_label:'TEMPO', rr_bpm_sub:'BPM ▾',
     rr_repeat_label:'REPEAT', rr_repeat_off:'off', rr_repeat_on:'same pattern',
     rr_vol_label:'VOL',
@@ -93142,7 +93194,7 @@ const STRINGS = {
     tg_groove_straight:'straight', tg_groove_swing:'swing', tg_groove_shuffle:'shuffle',
     rr_show:'SHOW', rr_hide:'HIDE', rr_mix:'MIX', rr_1bar:'1 BAR', rr_2bar:'2 BAR',
     rr_on:'ON', rr_off:'OFF', rr_44_only:'4/4 only',
-    rr_surv_sub:'3 lives \u00b7 no preview \u00b7 rapid fire',
+    rr_surv_sub:'3 lives \u00b7 no preview \u00b7 fast pace',
     tl_on_off:'on \u00b7 off', tl_2on2off:'2 on \u00b7 2 off \u00b7 4/4',
     dk_save:'SAVE', nc_loudness:'loudness',
     tonal_mid:'MID', concert_pitch:'concert pitch',
@@ -93154,7 +93206,7 @@ const STRINGS = {
     rr_diff_hard_label:'HARD',   rr_diff_hard_sub:'16ths · syncopation · clave · odd meters',
     rr_diff_hard_desc:'Sixteenth notes, syncopation, clave, shuffles, and complex patterns across all meters.',
     rr_diff_extreme_label:'EXTREME', rr_diff_extreme_sub:'dense 16ths · syncopation · fast · no transport',
-    rr_diff_extreme_desc:'Relentless sixteenths, heavy syncopation, frequent triplets, faster tempo. No transport line; read it cold.',
+    rr_diff_extreme_desc:'Dense sixteenths, heavy syncopation, frequent triplets and a faster tempo. No playhead line, so you read without help.',
     rr_status_idle:'SELECT DIFFICULTY · TAP NEW',
     rr_tap_lbl:'TAP', rr_next_btn:'NEXT PATTERN →',
     rr_retry:'↺ RETRY', rr_tap_next:'TAP FOR NEXT →',
@@ -93245,7 +93297,7 @@ const STRINGS = {
     ce_edit:'EDIT CHORDS', ce_stats:'STATS',
     ce_speed_label:'SPEED', ce_play_label:'PLAY', ce_auto_label:'NEXT ROUND',
     // Sight singing
-    ss_subtitle:'hear it · match it · hold it',
+    ss_subtitle:'hear a note · sing it · hold it',
     ss_your_turn:'your turn', ss_sing_this:'SING THIS NOTE',
     ss_diff_label:'SEQUENCE', ss_diff_easy:'PENTATONIC', ss_diff_medium:'MAJOR', ss_diff_hard:'CHROMATIC', ss_settings_title:'SETTINGS', ss_stats_title:'SESSION',
     ss_v_hold:'HOLD IT', ss_v_almost:'ALMOST · HOLD', ss_v_easeup:'EASE UP', ss_v_easedown:'EASE DOWN',
@@ -93266,7 +93318,7 @@ const STRINGS = {
     autotour_body_on:'Tool tours are currently <strong>on</strong>. They will replay the next time you open each tool. You can also replay one any time by holding the title.',
     autotour_body_off:'Tool tours are currently <strong>off</strong>. Turn them back on to get a short tour the first time you open each tool. You can also replay one any time by holding the title.',
     // XP / Progress
-    xp_title:'YOUR PROGRESS', xp_sub:'numbers go up · skills sink in',
+    xp_title:'YOUR PROGRESS', xp_sub:'levels, XP and streaks',
     xp_level:'Current Level',
     xp_reset:'↺ RESET ALL PROGRESS',
     dt_secret_found:'SECRET FOUND', dt_chime_unlock:'🔓 SECRET CHIME UNLOCKED',
@@ -93349,7 +93401,7 @@ const STRINGS = {
   diadle_legend_present:'Right note, wrong spot',
     diadle_pick_easy_s:'Diatonic · root drone · 3 notes', diadle_pick_easy_d:'The root plays the whole time to guide you, major-scale degrees only.',
     diadle_pick_med_s:'Chromatic · root on tap · 4 notes', diadle_pick_med_d:'Root plays once, with a replay button; all twelve degrees in play.',
-    diadle_pick_hard_s:'Chromatic · root once · 5 notes', diadle_pick_hard_d:'Root plays once at the start, then it\u2019s gone!',
+    diadle_pick_hard_s:'Chromatic · root once · 5 notes', diadle_pick_hard_d:'The root plays once at the start, then it stops.',
     diadle_sub_easy:'Diatonic · root drone', diadle_sub_med:'Chromatic · root on tap', diadle_sub_hard:'Chromatic · root once',
     chordle_speed_slow:'SLOW', chordle_speed_med:'MED',
     chordle_speed_fast:'FAST', chordle_speed_swift:'SWIFT',
@@ -93358,7 +93410,7 @@ const STRINGS = {
     chordle_diff_easy:'EASY', chordle_diff_medium:'MEDIUM',
     chordle_diff_hard:'HARD', chordle_diff_vhard:'VERY HARD',
   chordle_pick_easy_s:'Triads only, no extensions',chordle_pick_med_s:'7th chords and accidentals',chordle_pick_hard_s:'Full jazz extensions',chordle_pick_vhard_s:'Chromatic, every degree in play',
-  chordle_pick_easy_d:'Plain triads in shapes you already know; nothing past the basic chords.',chordle_pick_med_d:'Sevenths and borrowed chords, beginning jazz harmony.',chordle_pick_hard_d:'A blend of more difficult progressions and real standards with extensions and quicker changes.',chordle_pick_vhard_d:'Anything can show up, good luck!',
+  chordle_pick_easy_d:'Plain triads in shapes you already know; nothing past the basic chords.',chordle_pick_med_d:'Sevenths and borrowed chords, beginning jazz harmony.',chordle_pick_hard_d:'A blend of more difficult progressions and real standards with extensions and quicker changes.',chordle_pick_vhard_d:'Any chord can appear.',
     // Progress / Daily Tracker
     pm_unlock_preview:'⚡ UNLOCK ALL (PREVIEW)',
     dt_mythic_title:'MYTHIC', dt_mythic_streak_label:'STREAK 40', dt_prestige:'PRESTIGE',
@@ -93479,7 +93531,7 @@ const STRINGS = {
     tonale_m_med_n:'MEDIO',     tonale_m_med_s:'Continuo \u00b7 gamma ridotta \u00b7 un riascolto',
     tonale_m_hard_n:'DIFFICILE', tonale_m_hard_s:'Continuo · gamma piena · niente replay',
     tonale_m_insane_n:'FOLLE',  tonale_m_insane_s:'Gamma piena · seguono toni di disturbo · niente replay',
-  tonale_m_easy_d:'Il cursore si aggancia alla nota pi\u00f9 vicina e puoi riascoltare quante volte ti serve.',tonale_m_med_d:'Ora niente aggancio, quindi l\u2019intonazione scorre in continuo, ma la gamma iniziale \u00e8 ristretta e hai un riascolto.',tonale_m_hard_d:'Un solo ascolto sull\u2019intera gamma, senza riascolti su cui contare.',tonale_m_insane_d:'Dopo ogni nota bersaglio, una serie di toni di disturbo prover\u00e0 a confonderti, ricorda l\u2019intonazione iniziale!',
+  tonale_m_easy_d:'Il cursore si aggancia alla nota pi\u00f9 vicina e puoi riascoltare quante volte ti serve.',tonale_m_med_d:'Ora niente aggancio, quindi l\u2019intonazione scorre in continuo, ma la gamma iniziale \u00e8 ristretta e hai un riascolto.',tonale_m_hard_d:'Un solo ascolto sull\u2019intera gamma, senza riascolti su cui contare.',tonale_m_insane_d:'Dopo ogni nota bersaglio, suona una serie di toni di disturbo. Ricorda l\u2019intonazione iniziale.',
   picker_or:'oppure',
     tonale_play_daily:'GIOCA LA GIORNALIERA',
     tonale_daily:'GIORNALIERA', tonale_daily_ready:'Gli stessi 5 toni per tutti oggi',
@@ -93491,8 +93543,8 @@ const STRINGS = {
     tonale_next_round:'PROSSIMO →', tonale_see_score:'VEDI IL PUNTEGGIO →',
     tonale_complete:'COMPLETATO', tonale_play_again:'GIOCA ANCORA', tonale_share:'CONDIVIDI', tonale_copied:'COPIATO!',
     tonale_back_modes:'← TORNA ALLE MODALITÀ', tonale_stop:'STOP', tonale_daily_view:'VEDI RISULTATO DI OGGI', tonale_daily_already:'Un tentativo al giorno. Torna domani.', tonale_ready:'PRONTO?', tonale_interference:'…',
-    tonale_q_god:'Orecchio sovrumano. Sei un diapason?',
-    tonale_q_great:'Orecchio fino. Davvero notevole.',
+    tonale_q_god:'Quasi perfetto. Ottimo orecchio.',
+    tonale_q_great:'Orecchio fino. Molto vicino.',
     tonale_q_good:'Solido. Il tuo orecchio migliora.',
     tonale_q_ok:'Spazio per crescere. Continua ad allenarti.',
     tonale_q_bad:'Le tue orecchie hanno protestato. Riprova.',
@@ -93521,7 +93573,7 @@ const STRINGS = {
     scale_root_scale:'TONICA · SCALA', scale_sustain_only:'SOLO VOCI CONTINUE',
     metro_tab_click:'CLICK', metro_tab_analyse:'ANALISI',
     chord_tab_player:'SUONA', chord_tab_builder:'COSTRUISCI',
-    scale_subtitle:'cercala · ascoltala · suonaci sopra',
+    scale_subtitle:'schema · suono · suona insieme',
     now_playing:'IN RIPRODUZIONE',
     riff_songs:'▶︎ BRANI',
     samples_loading:'caricamento campioni…',
@@ -93571,7 +93623,7 @@ const STRINGS = {
     ss_prompt:'NOTA BERSAGLIO', ss_turn_on_mic:'attiva il microfono, poi tocca NUOVO GIRO',
     ex_interval_title:'INTERVALLI', ex_interval_sub:"abbina l'intervallo bersaglio",
     ex_scales_title:'SCALE', ex_tempo_title:'STABILITÀ RITMO',
-    ex_tempo_sub:'rimani in tempo attraverso il silenzio',
+    ex_tempo_sub:'mantieni il tempo mentre il click tace',
     iv_sing_or_play:'CANTA O SUONA', iv_reference:'RIFERIMENTO',
     iv_hear_again:'↻ RIASCOLTA', iv_new_round:'▶︎ NUOVO GIRO',
     iv_see_reference:'\u2197 VEDI QUESTO INTERVALLO NEL RIFERIMENTO',
@@ -93616,7 +93668,7 @@ const STRINGS = {
     settings_calib:'Calibrazione Tocco', settings_more:'Altro',
     settings_calib_btn:'⚙ Calibrazione',
     settings_about:'Informazioni', support_title:'Sostieni Intonare', support_copy:'Copia',
-    ex_notationcards_title:'CARTE DI NOTAZIONE', ex_notationcards_sub:'simboli, indicazioni e cosa ti dicono di fare',
+    ex_notationcards_title:'CARTE DI NOTAZIONE', ex_notationcards_sub:'simboli e indicazioni, e cosa significano',
     nc_pack_dynamics:'Dinamica', nc_pack_beginner:'Principiante',
     nc_test_btn:'\u25b6\ufe0e VERIFICA', nc_again:'Ancora', nc_drill:'Ripassa gli errori',
     nc_quit:'\u2715 ESCI', nc_to_work_on:'da rivedere', nc_close:'Chiudi',
@@ -93637,7 +93689,7 @@ const STRINGS = {
     settings_feedback:'Feedback', settings_practice_section:'Pratica',
     settings_hints:'Suggerimenti e Display', settings_advanced:'Avanzate',
     folder_reading_title:'LETTURA', folder_reading_sub:'Note sul Pentagramma · Carte di Notazione',
-    folder_reading_subtitle:'guarda · nomina · ascolta', folder_badge_reading1:'2 esercizi ›',
+    folder_reading_subtitle:'note sul pentagramma · simboli', folder_badge_reading1:'2 esercizi ›',
     ex_staffread_title:'NOTE SUL PENTAGRAMMA', ex_staffread_sub:'leggi la nota · nominala · ascoltala',
     ex_relpitch_title:'INTONAZIONE RELATIVA', ex_relpitch_sub:'Ascolta una nota da sola \u00b7 nominala \u00b7 senza riferimento',
     rlp_tab_practice:'ESERCIZIO', rlp_tab_challenge:'SFIDA',
@@ -93815,7 +93867,7 @@ const STRINGS = {
     // Mic button labels
     mic_tap_tune:'TOCCA PER ACCORDARE', mic_tap_pitch:'TOCCA PER CONFRONTO INTONAZIONE',
     mic_tap_tempo:'TOCCA PER ANALISI TEMPO', mic_denied:'MIC NEGATO',
-    mic_denied_hint:'Il microfono è spento per Intonare. Attivalo nelle impostazioni del telefono.',mic_nudge_tap:'Tocca il microfono per iniziare.',tour_peek_show:'MOSTRAMI',tour_peek_close:'Chiudi',
+    mic_denied_hint:'Il microfono è spento per Intonare. Attivalo nelle impostazioni del telefono.',mic_nudge_tap:'Tocca il microfono per iniziare.',tour_peek_show:'MOSTRAMI',tour_peek_close:'Chiudi',tour_peek_kicker:'GIRO RAPIDO',tour_peek_new:'Prima volta in {name}?',tour_peek_steps:'{n} brevi passaggi',tour_peek_one:'Una rapida occhiata',tour_peek_later:'DOPO',tour_peek_hint:'Va bene. Tieni premuto il titolo in alto quando vuoi vedere questo tour.',
     mic_no_mic:'NESSUN MIC', mic_off:'MIC SPENTO', mic_live:'LIVE',
     // Auto-detect / ref panel badges, 
     // Tools hub
@@ -93826,7 +93878,7 @@ const STRINGS = {
     light_brightness:'Luminosit\u00e0 chiara', light_soft:'MORBIDA', light_bright:'CHIARA',
     dark_depth:'Profondit\u00e0 scura', dark_flat:'PIATTA', dark_soft:'RIALZATA',
     prog_voice:'VOCE ACCORDI', prog_voice_synth:'SINTESI',
-    prog_voice_loading:'Caricamento campioni\u2026', prog_voice_failed:'Campioni non disponibili \u2014 uso sintesi',
+    prog_voice_loading:'Caricamento campioni\u2026', prog_voice_failed:'Campioni non disponibili. Uso la sintesi.',
     lnch_open_to:'Apri Su',
     notif_blocked:"Le notifiche sono bloccate. Attivale per Intonare nelle impostazioni del dispositivo.",
     lnch_sub_tuner:'cromatico · strumenti',
@@ -93977,13 +94029,13 @@ const STRINGS = {
     folder_pitch_title:'INTONAZIONE', folder_pitch_sub:'Pianoforte · Centro Tonale · Theremin',
     folder_pitch_subtitle:'suona · tieni · scivola',
     folder_harmony_title:'ARMONIA', folder_harmony_sub:'Accordi · Progressioni · Charts',
-    folder_harmony_subtitle:'forme · voicing · movimento',
+    folder_harmony_subtitle:'accordi · voicing · progressioni',
     folder_rhythm_tools_title:'RITMO', folder_rhythm_tools_sub:'Batteria · Carte Ritmiche',
     folder_rhythm_tools_subtitle:'groove · pattern',
     folder_analysis_title:'ANALISI & RIFERIMENTO',
     folder_reference_title:'RIFERIMENTO', folder_reference_hdr:'RIFERIMENTO',
     folder_reference_sub:'Cerchio delle Quinte · Intervalli · Estensione Vocale · Scale · Guida',
-    folder_reference_subtitle:'tonalità · intervalli · estensioni · attrezzatura',
+    folder_reference_subtitle:'tonalità · intervalli · estensioni · trasposizione',
     folder_utilities_title:'STRUMENTI UTILI', folder_utilities_hdr:'STRUMENTI UTILI',
     folder_utilities_sub:'Misuratore Volume · Trasposizione',
     folder_utilities_subtitle:'misura · converti',
@@ -93993,7 +94045,7 @@ const STRINGS = {
     // Folder badges
     folder_badge_1:'1 strumento ›', folder_badge_2:'2 strumenti ›', folder_badge_3:'3 strumenti ›', folder_badge_4:'4 strumenti ›', folder_badge_5:'5 strumenti ›',
     folder_badge_ex4:'4 esercizi ›', folder_badge_ex3:'3 esercizi ›', folder_badge_games5:'5 giochi ›',
-    folder_games_title:'GIOCHI', folder_games_sub:'Chordle · Diadle · Tónale · On the Road · Quiz Musicale', folder_games_subtitle:'gioca · competi · sfide giornaliere',
+    folder_games_title:'GIOCHI', folder_games_sub:'Chordle · Diadle · Tónale · On the Road · Quiz Musicale', folder_games_subtitle:'giochi · quiz · sfide giornaliere',
     card_musicquiz_title:'QUIZ MUSICALE', card_musicquiz_sub:'{q} domande · {p} pacchetti · Rapida, Personalizzata e Sopravvivenza',
     hint_games_exs:'<strong>Chordle</strong>: ascolta una progressione e identifica ogni accordo, stile Wordle. <strong>Diadle</strong>: una breve melodia suona sopra una fondamentale e tu indovini il grado di ogni nota, sempre stile Wordle. <strong>Tónale</strong>: suoniamo un tono e tu lo ricrei a memoria, con una sfida giornaliera condivisa. <strong>On the Road</strong>: canta una nota, tienila in testa mentre la musica prova a farti perdere l’intonazione, poi cantala di nuovo. <strong>Quiz Musicale</strong>: metti alla prova la tua teoria e cultura musicale.',
     folder_ear_sub:'Intervalli · Accordi · Intonazione · Intonazione Relativa',
@@ -94001,7 +94053,7 @@ const STRINGS = {
     tool_piano_title:'PIANOFORTE', tool_piano_sub:'Suona qualsiasi nota · timbri · A440 · note di riferimento',
     tool_tonal_title:'CENTRO TONALE', tool_tonal_sub:'Imposta la tonica · bordone · scala · senti cosa canti',
     tool_theremin_title:'THEREMIN', tool_theremin_sub:'Superficie di intonazione continua · glissando e vibrato · griglia delle note',
-    tool_rc_title:'CARTE RITMICHE', tool_rc_sub:'Figure ritmiche · ascoltale · battile',
+    tool_rc_title:'CARTE RITMICHE', tool_rc_sub:'Figure ritmiche · ascolta e battile',
     hsub_rc:'ritmi a orecchio',
     rc_tap_retry:'play per riprovare',
     rc_v_spoton:'PERFETTO', rc_v_close:'QUASI', rc_v_notquite:'NON CI SIAMO', rc_v_off:'SBAGLIATO',
@@ -94031,10 +94083,10 @@ const STRINGS = {
     tool_chords_title:'ACCORDI', tool_chords_sub:'Suona accordi · costruisci da note · rilevamento nome in tempo reale',
     tool_prog_title:'PROGRESSIONE', tool_prog_sub:'Costruisci sequenze di accordi · preset · groove sync · loop e riproduzione',
     tool_cof_title:'CERCHIO DELLE QUINTE', tool_cof_sub:'Relazioni tra tonalità · minori relative · tocca per esplorare',
-    tool_ivref_title:'INTERVALLI', tool_ivref_sub:'Ogni intervallo \u00b7 ascoltalo \u00b7 canzoni che lo usano',
+    tool_ivref_title:'INTERVALLI', tool_ivref_sub:'Ogni intervallo \u00b7 suono \u00b7 canzoni di esempio',
     ivref_hear:'ASCOLTA', ivref_stop:'FERMA', ivref_harmonic:'INSIEME', ivref_semitone:'semitono', ivref_semitones:'semitoni', ivref_up_label:'SU', ivref_down_label:'GI\u00d9',
     iv_all:'TUTTI', iv_easy:'FACILE', iv_medium:'MEDIO', iv_hard:'DIFFICILE',
-    hint_ivref:'<strong>INTERVALLI</strong> \u2014 una carta per ogni intervallo. Tocca <strong>ASCOLTA</strong> per suonare l\u2019intervallo e usa i pulsanti di direzione per sentirlo in salita, in discesa o come accordo. Sfoglia le carte con le frecce. I pulsanti in alto filtrano quali intervalli compaiono nel mazzo. Ogni carta elenca canzoni note che iniziano con quell\u2019intervallo, cos\u00ec hai qualcosa da canticchiare quando provi a riconoscerlo a orecchio. Per esercitarti e ottenere un punteggio, vai su <strong>Interval Training</strong> nella scheda Train.',
+    hint_ivref:'<strong>INTERVALLI</strong> ha una carta per ogni intervallo. Tocca <strong>ASCOLTA</strong> per suonare l\u2019intervallo e usa i pulsanti di direzione per sentirlo in salita, in discesa o come accordo. Sfoglia le carte con le frecce. I pulsanti in alto filtrano quali intervalli compaiono nel mazzo. Ogni carta elenca canzoni note che iniziano con quell\u2019intervallo, cos\u00ec hai qualcosa da canticchiare quando provi a riconoscerlo a orecchio. Per esercitarti e ottenere un punteggio, vai su <strong>Interval Training</strong> nella scheda Train.',
     tool_dk_sub:'Sequencer a step · 10 tracce · swing · misure irregolari · 30+ groove',
     tool_volume_title:'MISURATORE VOLUME', tool_volume_sub:'Grafico dB live · soglie di danno uditivo · riferimento NIOSH',
     tool_transpose_title:'TRASPOSIZIONE', tool_transpose_sub:'Tabella trasposizione strumenti · trasposizione accordi e tonalità',
@@ -94187,7 +94239,7 @@ const STRINGS = {
     haptic_engine_custom:'Motore aptico: pattern personalizzati', haptic_engine_basic:'Motore aptico: tocchi di base',
     settings_splash_sound:'Suono d\u2019Avvio',
     pw_title:'INTONARE PRO',
-    pw_sub:'un pagamento. nessun abbonamento. mai.',
+    pw_sub:'un pagamento, nessun abbonamento',
     pw_tag:'13 strumenti \u00b7 7 moduli di allenamento \u00b7 5 giochi',
     pw_blurb:'L\u2019accordatore, il metronomo, il Circolo delle Quinte e la Poliritmia restano gratuiti, sempre. Pro apre il resto: ogni strumento, ogni modulo di allenamento, ogni gioco. Paghi una volta ed \u00e8 tuo, compreso tutto ci\u00f2 che aggiunger\u00f2 in futuro.',
     pw_buy:'Sblocca Pro',
@@ -94397,9 +94449,9 @@ const STRINGS = {
     hint_live_tempo:"Attiva il microfono e suona ritmicamente. L'app rileva il tuo tempo e dice se stai accelerando, rallentando o mantenendo.",
     hint_train_main:'<strong>ESERCIZI</strong>: esercizi pratici che guadagnano XP. Orecchio: intervalli, accordi, intonazione (con mic) e Chordle (senza mic). Ritmo: stabilità, indovina il tempo, poliritmo, lettura ritmica (tutti a tocco, senza mic). Scale: ascolta, tieni il bordone sulla tonica, confronta con la scala madre.',
     card_rhythmread_title:'LETTURA RITMICA',
-    card_rhythmread_sub:'Leggi la notazione · senti il beat · battilo',
+    card_rhythmread_sub:'Leggi la notazione e batti il ritmo',
     ex_rhythmread_title:'LETTURA RITMICA',
-    ex_rhythmread_sub:'vedi · sentilo · battilo',
+    ex_rhythmread_sub:'leggilo · battilo',
     rr_diff_label:'DIFFICOLTÀ', rr_bpm_label:'TEMPO', rr_bpm_sub:'BPM ▾',
     rr_repeat_label:'RIPETI', rr_repeat_off:'off', rr_repeat_on:'stesso pattern',
     rr_vol_label:'VOL',
@@ -94411,7 +94463,7 @@ const STRINGS = {
     rr_opt_bars:'BATTUTE', rr_opt_length:'DURATA', rr_opt_replay:'RIASCOLTA',
     rr_show:'MOSTRA', rr_hide:'NASCONDI', rr_mix:'MISTO', rr_1bar:'1 BATT.', rr_2bar:'2 BATT.',
     rr_on:'ON', rr_off:'OFF', rr_44_only:'solo 4/4',
-    rr_surv_sub:'3 vite \u00b7 senza anteprima \u00b7 a raffica',
+    rr_surv_sub:'3 vite \u00b7 senza anteprima \u00b7 ritmo veloce',
     tl_on_off:'s\u00ec \u00b7 no', tl_2on2off:'2 s\u00ec \u00b7 2 no \u00b7 4/4',
     tg_range:'50\u2013180 bpm',
     tg_sub_whole:'intero', tg_sub_half:'met\u00e0', tg_sub_quarter:'quarti', tg_sub_eighth:'ottavi',
@@ -94437,7 +94489,7 @@ const STRINGS = {
     rr_diff_hard_label:'DIFFICILE', rr_diff_hard_sub:'sedicesimi · sincopi · clave · metri irregolari',
     rr_diff_hard_desc:'Sedicesimi, sincopi, clave, shuffle e pattern complessi su tutti i metri.',
     rr_diff_extreme_label:'ESTREMO', rr_diff_extreme_sub:'sedicesimi fitti · sincopi · veloce · niente cursore',
-    rr_diff_extreme_desc:'Sedicesimi incessanti, sincopi pesanti, terzine frequenti, tempo più veloce. Niente cursore; leggi a freddo.',
+    rr_diff_extreme_desc:'Sedicesimi fitti, sincopi pesanti, terzine frequenti e tempo più veloce. Niente cursore, quindi leggi senza aiuto.',
     rr_status_idle:'SELEZIONA DIFFICOLTÀ · NUOVO',
     rr_tap_lbl:'BATTI', rr_next_btn:'PATTERN SUCCESSIVO →',
     rr_retry:'↺ RIPROVA', rr_tap_next:'BATTI PER IL PROSSIMO →',
@@ -94528,7 +94580,7 @@ const STRINGS = {
     ce_edit:'MODIFICA ACCORDI', ce_stats:'STATISTICHE',
     ce_speed_label:'VELOCITÀ', ce_play_label:'SUONA', ce_auto_label:'PROSSIMO',
     // Sight singing
-    ss_subtitle:'ascolta · intonala · tienila',
+    ss_subtitle:'ascolta una nota · cantala · tienila',
     ss_your_turn:'tocca a te', ss_sing_this:'CANTA QUESTA NOTA',
     ss_diff_label:'SEQUENZA', ss_diff_easy:'PENTATONICA', ss_diff_medium:'MAGGIORE', ss_diff_hard:'CROMATICA', ss_settings_title:'IMPOSTAZIONI', ss_stats_title:'SESSIONE',
     ss_v_hold:'TIENILA', ss_v_almost:'QUASI · TIENILA', ss_v_easeup:'ALZA POCO', ss_v_easedown:'ABBASSA POCO',
@@ -94549,7 +94601,7 @@ const STRINGS = {
     autotour_body_on:'I tour degli strumenti sono <strong>attivi</strong>. Ripartiranno alla prossima apertura di ogni strumento. Puoi anche rivederne uno in qualsiasi momento tenendo premuto il titolo.',
     autotour_body_off:'I tour degli strumenti sono <strong>disattivati</strong>. Riattivali per avere un breve tour alla prima apertura di ogni strumento. Puoi anche rivederne uno in qualsiasi momento tenendo premuto il titolo.',
     // XP / Progress
-    xp_title:'I MIEI PROGRESSI', xp_sub:'i numeri salgono · le abilità si consolidano',
+    xp_title:'I MIEI PROGRESSI', xp_sub:'livelli, XP e serie',
     xp_level:'Livello Attuale',
     xp_reset:'↺ AZZERA I PROGRESSI',
     dt_secret_found:'SEGRETO TROVATO', dt_chime_unlock:'🔓 CARILLON SEGRETO SBLOCCATO',
@@ -94627,7 +94679,7 @@ const STRINGS = {
   diadle_legend_present:'Nota giusta, posto sbagliato',
     diadle_pick_easy_s:'Diatonico · bordone · 3 note', diadle_pick_easy_d:'La tonica suona per tutto il tempo per guidarti, solo gradi della scala maggiore.',
     diadle_pick_med_s:'Cromatico · tonica a richiesta · 4 note', diadle_pick_med_d:'La tonica suona una volta, con un tasto per riascoltarla; tutti e dodici i gradi in gioco.',
-    diadle_pick_hard_s:'Cromatico · tonica una volta · 5 note', diadle_pick_hard_d:'La tonica suona una volta all\u2019inizio, poi sparisce!',
+    diadle_pick_hard_s:'Cromatico · tonica una volta · 5 note', diadle_pick_hard_d:'La tonica suona una volta all\u2019inizio, poi si ferma.',
     diadle_sub_easy:'Diatonico · bordone', diadle_sub_med:'Cromatico · tonica a tasto', diadle_sub_hard:'Cromatico · tonica una volta',
     chordle_speed_slow:'LENTO', chordle_speed_med:'MED',
     chordle_speed_fast:'VELOCE', chordle_speed_swift:'RAPIDO',
@@ -94636,7 +94688,7 @@ const STRINGS = {
     chordle_diff_easy:'FACILE', chordle_diff_medium:'MEDIO',
     chordle_diff_hard:'DIFFICILE', chordle_diff_vhard:'MOLTO DIFFICILE',
   chordle_pick_easy_s:'Solo triadi, nessuna estensione',chordle_pick_med_s:'Accordi di settima e alterazioni',chordle_pick_hard_s:'Estensioni jazz complete',chordle_pick_vhard_s:'Cromatico, ogni grado in gioco',
-  chordle_pick_easy_d:'Triadi semplici in forme che gi\u00e0 conosci; niente oltre gli accordi di base.',chordle_pick_med_d:'Settime e accordi presi in prestito, l\u2019inizio dell\u2019armonia jazz.',chordle_pick_hard_d:'Un misto di progressioni pi\u00f9 difficili e veri standard con estensioni e cambi pi\u00f9 rapidi.',chordle_pick_vhard_d:'Pu\u00f2 comparire di tutto, buona fortuna!',
+  chordle_pick_easy_d:'Triadi semplici in forme che gi\u00e0 conosci; niente oltre gli accordi di base.',chordle_pick_med_d:'Settime e accordi presi in prestito, l\u2019inizio dell\u2019armonia jazz.',chordle_pick_hard_d:'Un misto di progressioni pi\u00f9 difficili e veri standard con estensioni e cambi pi\u00f9 rapidi.',chordle_pick_vhard_d:'Pu\u00f2 comparire qualsiasi accordo.',
     // Progress / Daily Tracker
     pm_unlock_preview:'⚡ SBLOCCA TUTTO (ANTEPRIMA)',
     dt_mythic_title:'MITICO', dt_mythic_streak_label:'SERIE 40', dt_prestige:'PRESTIGIO',
