@@ -20,6 +20,9 @@ What changed in each release, newest first.
 - Long quiz answers no longer run into the answer letter. The card grows a little when it needs room. Marked photos in the guitar parts questions now show an arrow and a clearer ring.
 - The Guitar and Drums quiz packs now ask only their own questions. Questions about famous players and bands stay in Guitar Gods, the Beatles and the decades packs.
 - Quiz packs with generated cards (Guitar, Bass, Drums and the two theory packs) now keep them to about a third of a round, even after you have played a lot. Before, they could fill 7 or 8 of 10 questions and the same generated card could come back a round or two later.
+- Quiz rounds mix written and picture questions more evenly. Picture questions no longer bunch up in the middle of a round, and the order of questions varies a little more from round to round.
+- Easy note-name questions on the guitar and bass neck now use natural notes only. Sharps start at Medium.
+- A few Drums, Guitar, Guitar Gods, Beatles, Seventies and Eighties quiz questions now sit at a fairer difficulty level, and levels inside each tier are spread evenly again.
 - Ten new hard questions in the Guitar quiz pack, about the instrument itself: pickups, bridges, tunings, amps and fretboards.
 - The bottom tab bar sits lower on iPhones, closer to the home indicator.
 - Quiz difficulty is more spread out. About 90 questions in Guitar Gods, Bass, Drums and the 80s moved to a fairer tier. Lineup questions about famous bands moved down from hard to medium, and 80s questions that a younger player would miss moved up. Two repeated questions are gone (Robby Krieger in Guitar Gods, Duck Dunn in Bass), the Pat Metheny explanation no longer says the GR-300 used MIDI, and a few answer lists no longer give away a nearby question.
