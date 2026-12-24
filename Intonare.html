@@ -3628,7 +3628,7 @@ body.sg-open #toolSurvivalGuide{
     --theme-grad: linear-gradient(135deg, #63569e 0%, #47539b 100%);
   }
 
-  /* ── DIRECT-PAINT FALLBACK (in-app HTML preview) ──
+  /* ── DIRECT-PAINT 0.1ACK (in-app HTML preview) ──
      The palette tokens above are @property-registered (so the theme crossfade can
      animate them). Some embedded HTML-preview engines only partially support
      @property: a registered custom property resolves to its dark INITIAL-VALUE
@@ -19065,6 +19065,11 @@ body.sg-open #toolSurvivalGuide{
     border-color: var(--accent-soft); color: var(--accent-soft);
     background: rgba(184,163,255,0.1);
   }
+  .tg-resultbox { position: relative; }
+  .tg-hint-pill { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 9px 12px; }
+  .tg-resultbox.revealed .tg-hint-pill { display: none; }
+  .tg-hint-pill:disabled { opacity: .4; cursor: default; }
+  .tg-hint-pill.on:disabled { opacity: 1; }
   .tg-auto-dot { opacity: 0.3; transition: opacity 0.18s, color 0.18s; }
   .tg-auto-pill.on .tg-auto-dot { opacity: 1; color: var(--accent-soft); }
   /* ── Pattern matrix ─────────────────────── */
@@ -22986,14 +22991,11 @@ body.sg-open #toolSurvivalGuide{
     /* No background - the spotlight's box-shadow does ALL the darkening.
        Having a background here would double-darken the spotlighted element. */
     background: transparent;
-    z-index: 1500;
+    z-index: 2110;   /* above the settings sheets and full-screen modules (2000 to 2100) */
     display: none;
     pointer-events: auto;  /* catches clicks so underlying UI is inert */
   }
   .tour-overlay.active { display: block; }
-  /* Music Quiz modal sits at z-index 2000; lift the tour above it while MQ is open. */
-  body.mq-open .tour-overlay { z-index: 2100; }
-  body.mq-open .tour-card { z-index: 2101; }
   .tp-dots { display:inline-flex; gap:5px; vertical-align:middle; margin-right:8px; }
   .tp-dot { width:6px; height:6px; border-radius:50%; background:var(--border-soft); transition:background .2s, transform .2s; }
   .tp-dot.on { background:var(--accent); transform:scale(1.25); }
@@ -34996,9 +34998,10 @@ try {
         <!-- Persistent result box: holds the live guess, morphs into the result
              in place on lock-in. Always present so the layout never shifts. -->
         <div class="tg-resultbox" id="tgResultBox">
+          <button class="tg-auto-pill tg-hint-pill" id="tgHintBtn" onclick="tgUseHint()" disabled data-i18n="tg_hint">HINT</button>
           <div class="tg-resultbox-guess" id="tgGuessView">
             <div class="tg-guess-big" id="tgGuessBig">100</div>
-            <div class="tg-guess-cap" data-i18n="tg_guess_cap">your guess · bpm</div>
+            <div class="tg-guess-cap" id="tgGuessCap" data-i18n="tg_guess_cap">your guess · bpm</div>
           </div>
           <div class="tg-resultbox-reveal tg-reveal-delta-col" id="tgRevealRow">
             <div class="tg-reveal-side you"><div class="tg-reveal-num you" id="tgRevealYou">100</div><div class="tg-reveal-lbl" data-i18n="tg_you_short">you</div></div>
@@ -41351,7 +41354,7 @@ function updateStringPanel(freq, instrument) {
     const raw = 1200 * Math.log2(freq / tf);
     if (i === idx) {
       _stringCentsSmooth[i] = (_stringCentsSmooth[i] == null)
-        ? raw : _stringCentsSmooth[i] * 0.82 + raw * 0.18;
+        ? raw : _stringCentsSmooth[i] + (raw - _stringCentsSmooth[i]) * _rateAlpha(0.18);
       const sc = _stringCentsSmooth[i];
       const inTune = Math.abs(sc) < 5;
       const playingCls = sr.classList.contains('playing') ? ' playing' : '';
@@ -43209,7 +43212,8 @@ function updateTooltip(cents, hasPitch) {
   if (bar) { bar.classList.remove('holding'); bar.classList.remove('fading-out'); }
   const tip = getCentsTooltip(cents);
   const key = tip.cls + '|' + tip.text;
-  if (key === _tooltipKey || key === _tooltipPending) return;
+  if (key === _tooltipPending) return;
+  if (key === _tooltipKey) { clearTimeout(_tooltipTimer); _tooltipPending = null; return; }   // back to what is showing
   clearTimeout(_tooltipTimer);
   _tooltipPending = key;
   _tooltipTimer = setTimeout(() => {
@@ -43389,18 +43393,37 @@ function freqToDisplayNote(freq) {
   return raw;
 }
 function clearDisplayNoteSticky() { _dispNoteSticky = null; }
+// AUTO instrument. One note cannot tell a guitar from a cello, so this looks at the
+// last few different notes together and asks which set of open strings explains them
+// best. Only standard tunings take part: a guitar string that is a half step flat needs
+// tuning, and answering "Eb STANDARD, in tune" hides exactly that. The other tunings are
+// there to pick by hand. Order breaks ties, so the common instrument comes first.
+const AUTO_INSTRUMENTS = ['guitar', 'bass4', 'uke_soprano', 'violin', 'cello', 'viola', 'banjo5'];
+let _autoNotes = [];   // [{ f, at }], newest last, one entry per note
 function autoDetectInstrument(freq) {
   if (!freq || freq < 20) return null;
-  let best = null, bestScore = Infinity;
-  for (const [key, inst] of Object.entries(INSTRUMENTS)) {
-    if (freq < inst.freqRange[0] * 0.65 || freq > inst.freqRange[1] * 1.6) continue;
-    let minC = Infinity;
-    for (const s of inst.strings) {
-      const c = Math.abs(1200 * Math.log2(freq / s.f));
-      if (c < minC) minC = c;
+  const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  _autoNotes = _autoNotes.filter(n => now - n.at < 20000 && Math.abs(1200 * Math.log2(freq / n.f)) > 80);
+  _autoNotes.push({ f: freq, at: now });
+  if (_autoNotes.length > 5) _autoNotes.shift();
+  const score = key => {
+    const inst = INSTRUMENTS[key];
+    let sum = 0;
+    for (const n of _autoNotes) {
+      let min = 400;
+      for (const st of inst.strings) min = Math.min(min, Math.abs(1200 * Math.log2(n.f / st.f)));
+      sum += min;
     }
-    if (minC < bestScore) { bestScore = minC; best = key; }
+    return sum / _autoNotes.length;
+  };
+  let best = null, bestScore = Infinity;
+  for (const key of AUTO_INSTRUMENTS) {
+    const sc = score(key);
+    if (sc < bestScore - 1) { bestScore = sc; best = key; }
   }
+  // Stay with the current pick unless another one is clearly better.
+  if (detectedInstrument && AUTO_INSTRUMENTS.includes(detectedInstrument) &&
+      score(detectedInstrument) < bestScore + 45) return detectedInstrument;
   return best;
 }
 // ── FFT (iterative radix-2, in-place). Powers the O(N log N) YIN below. ───────
@@ -43512,12 +43535,40 @@ function detectPitch(buf, sr) {
   }
   // Relaxed clarity reject (was 0.12) - fewer dropouts on harmonically rich signals.
   if (tau === H || yin[tau] >= 0.18) { _lastYinClarity = 0; return -1; }
+  // Too-low check. With noise in the room the true dip can sit just above 0.10, and the
+  // scan walks on to a multiple of the real period: a banjo G4 read as B0. If the wave
+  // also repeats at a third, quarter... of this period, the shorter one is the note.
+  // Half is held to a stricter bar, because a string with a weak fundamental comes close
+  // to repeating there without being an octave higher.
+  for (let k = 8; k >= 2; k--) {
+    const c = Math.round(tau / k);
+    if (c < 10) continue;
+    const span = Math.max(1, Math.ceil(c * 0.02));
+    let m = c;
+    for (let q = c - span; q <= c + span; q++) if (yin[q] < yin[m]) m = q;
+    if (yin[m] < (k === 2 ? 0.115 : 0.17) && yin[m] <= yin[m - 1] && yin[m] <= yin[m + 1]) { tau = m; break; }
+  }
   const _yinAt = yin[tau];
   if (tau > 0 && tau < H - 1) {
     const s0 = yin[tau-1], s1 = yin[tau], s2 = yin[tau+1];
     const den = 2 * (2*s1 - s2 - s0);
     if (Math.abs(den) > 1e-12) tau += (s2 - s0) / den;
   }
+  // Sharpen high notes. One period of a high E is only 33 samples long, so a tiny error
+  // in finding it is worth most of a cent. Measuring across several periods and dividing
+  // splits that error by the same number.
+  for (let m = 2; tau * m < Math.min(H - 3, 900); m = m * 2) {
+    const at = Math.round(tau * m), w = Math.max(1, Math.min(6, Math.round(tau * 0.1)));
+    let q = at;
+    for (let z = at - w; z <= at + w; z++) if (yin[z] < yin[q]) q = z;
+    if (q <= at - w || q >= at + w || yin[q] > 0.2) break;
+    const a0 = yin[q-1], a1 = yin[q], a2 = yin[q+1], dd = 2 * (2*a1 - a2 - a0);
+    const fine = (Math.abs(dd) > 1e-12 ? q + (a2 - a0) / dd : q) / m;
+    if (Math.abs(1200 * Math.log2(fine / tau)) > 12) break;
+    tau = fine;
+  }
+  // Below the lowest open string of a bass, noise can fake a period. Ask for a clean one.
+  if (sr / tau < 38 && _yinAt > 0.05) { _lastYinClarity = 0; return -1; }
   // Map YIN dip to confidence: 0 at reject threshold, 1 at a perfect dip.
   _lastYinClarity = Math.max(0, Math.min(1, 1 - (_yinAt / 0.18)));
   return sr / tau;
@@ -43588,6 +43639,27 @@ function pitchSyncFilters(sr) {
   return p;
 }
 
+// Electrical hum. Amps, fridges and lights buzz at exact multiples of 50 or 60 Hz, and
+// the detector hears a perfectly good note there. Hum gives itself away by being quiet
+// and dead level; anything a person plays swells or fades. None of these frequencies is
+// a note that is in tune, so a real string is only ever passing through.
+let _humAt = 0, _humMin = 0, _humMax = 0, _humLevel = 0;
+function _isMainsHum(freq, rms) {
+  let near = false;
+  for (const m of [50, 60]) {
+    const k = Math.round(freq / m);
+    if (k >= 1 && k <= 6 && Math.abs(1200 * Math.log2(freq / (k * m))) < 12) near = true;
+  }
+  if (!near || rms > 0.008) { _humAt = 0; return false; }
+  const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  if (_humLevel > 0 && rms < _humLevel * 1.5) return true;       // already known in this room
+  if (!_humAt) { _humAt = now; _humMin = _humMax = rms; }
+  _humMin = Math.min(_humMin, rms); _humMax = Math.max(_humMax, rms);
+  if (_humMax > _humMin * 1.25) return false;                    // it moves: somebody is playing
+  if (now - _humAt > 600) _humLevel = _humMax;
+  return smoothedFreq === 0;       // still deciding: keep a blank screen blank
+}
+
 const PitchEngine = {
   freq: 0,
   cents: 0,
@@ -43598,7 +43670,13 @@ const PitchEngine = {
   silent: true,
   locked: false,
   profileId: 'wide',
+  snapped: false,          // true on the one frame where the reading jumps to a new note
+  _pendF: 0, _pendN: 0, _pendAt: 0, _pendPrev: 0,
+  _trail: [],              // last 220 ms of readings, for spotting vibrato
+  _midF: 0, _midAt: -1e9,  // last vibrato middle found, for gradeHz
   reset: function () {
+    this._pendF = 0; this._pendN = 0; this._trail.length = 0; this.snapped = false;
+    _humAt = 0; _humLevel = 0;
     this.freq = 0; this.cents = 0; this.confidence = 0; this.rms = 0;
     this.rawHz = -1; this.clarity = 0; this.silent = true; this.locked = false;
     smoothedFreq = 0; smoothedCents = 0;
@@ -43607,6 +43685,7 @@ const PitchEngine = {
   ingest: function (freq, rms, opts) {
     opts = opts || {};
     this.rms = rms || 0;
+    this.snapped = false;
     this.rawHz = freq;
     this.clarity = (typeof _lastYinClarity === 'number') ? _lastYinClarity : 0;
     var profile = opts.profile || pitchActiveProfile();
@@ -43616,6 +43695,7 @@ const PitchEngine = {
     if (!(freq > fMin && freq < fMax)) {
       return this._miss();
     }
+    if (_isMainsHum(freq, this.rms)) return this._miss();
     if (typeof droneActive !== 'undefined' && droneActive && activeRefFreq > 0 && smoothedFreq > 0) {
       var dCents = Math.abs(1200 * Math.log2(freq / smoothedFreq));
       if (dCents > 1100 && dCents < 1300) {
@@ -43628,6 +43708,51 @@ const PitchEngine = {
     _pitchMissFrames = 0;
     _pitchMissSince = 0;
 
+    // ── NEW NOTE: JUMP, NEVER SLIDE ──────────────────────────────────────────
+    // Averaging the old pitch into the new one walks the reading through every note
+    // in between: A to D used to show C sharp for half a second, and the right letter
+    // took about 700 ms. A reading more than 70 cents away is a different note, so it
+    // waits until a second frame agrees, and then the display goes straight to it.
+    // One stray frame (a pick click, a window that straddles two notes) changes nothing.
+    // An octave is the detector's usual mistake, so an octave jump has to last longer.
+    var tNow = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+    var jump = smoothedFreq > 0 ? Math.abs(1200 * Math.log2(freq / smoothedFreq)) : Infinity;
+    var center = this._vibratoCenter(freq, tNow);
+    if (center > 0 && smoothedFreq > 0) {
+      // Wide vibrato swings far enough to look like a new note at each end. Stay on the
+      // middle of it, and move there if the first reading caught one of the ends.
+      jump = Math.abs(1200 * Math.log2(center / smoothedFreq)) > 25 ? Infinity : 0;
+    }
+    if (jump > 70) {
+      this._pendPrev = this._pendF || freq;
+      // The tuner also wants the pitch to hold still. Talking slides around all the time;
+      // a played or sung note settles. Exercises keep the looser rule, to stay quick.
+      var tuner = typeof mode !== 'undefined' && mode === 'tuner';
+      if (this._pendF > 0 && Math.abs(1200 * Math.log2(freq / this._pendF)) < (tuner ? 18 : 60)) this._pendN++;
+      else { this._pendN = 1; this._pendAt = tNow; }
+      // Two clear readings almost on top of each other: a string or a pipe, no need to wait.
+      var sure = this.clarity > 0.8 && this._pendN >= 2 && Math.abs(1200 * Math.log2(freq / this._pendPrev)) < 5;
+      this._pendF = freq;
+      var octave = Math.abs(jump - 1200) < 40 || Math.abs(jump - 2400) < 40;
+      if (center > 0) {
+        smoothedFreq = center;
+        _pitchHistIdx = 0;
+        this._pendF = 0; this._pendN = 0;
+        this.snapped = true;
+      } else if (this._pendN >= 2 && tNow - this._pendAt >= (octave ? 85 : tuner ? (sure ? 20 : 65) : 30)) {
+        smoothedFreq = freq;
+        _pitchHistIdx = 0;
+        this._pendF = 0; this._pendN = 0;
+        this.snapped = true;
+      } else if (smoothedFreq > 0) {
+        this.silent = false; this.locked = true;      // hold the old note meanwhile
+        return this.snapshot();
+      } else {
+        this.silent = true; this.locked = false;      // nothing on screen yet: stay blank
+        return this.snapshot();
+      }
+    } else { this._pendF = 0; this._pendN = 0; }
+
     _pitchHist[_pitchHistIdx % _PITCH_HIST_N] = freq;
     _pitchHistIdx++;
     var medFreq = freq;
@@ -43639,15 +43764,11 @@ const PitchEngine = {
       medFreq = (spreadCents > 40) ? _pitchSort[1] : freq;
     }
 
-    var alpha60 = 0.12;
-    if (smoothedFreq > 0) {
-      var centsDelta = Math.abs(1200 * Math.log2(medFreq / smoothedFreq));
-      if (centsDelta > 800) alpha60 = 0.03;
-      else if (centsDelta > 300) alpha60 = 0.06;
-      else if (centsDelta < 25) alpha60 = 0.22;
-    }
+    // Same note: follow a turning peg quickly, and sit still once it does.
+    var centsDelta = Math.abs(1200 * Math.log2(medFreq / smoothedFreq));
+    var alpha60 = centsDelta < 1.0 ? 0.14 : 0.40;
     var alpha = _rateAlpha(alpha60);
-    smoothedFreq = smoothedFreq === 0 ? medFreq : smoothedFreq * (1 - alpha) + medFreq * alpha;
+    smoothedFreq = smoothedFreq * (1 - alpha) + medFreq * alpha;
     this.freq = smoothedFreq;
 
     var stab = spreadCents <= 0 ? 1 : Math.max(0, Math.min(1, 1 - (spreadCents / 80)));
@@ -43656,6 +43777,40 @@ const PitchEngine = {
     this.silent = false;
     this.locked = false;
     return this.snapshot();
+  },
+  // Middle of a vibrato, or 0. Vibrato goes up and comes back (or down and back) without
+  // a break. A slide between two notes only goes one way, so it is never taken for one.
+  _vibratoCenter: function (freq, now) {
+    var tr = this._trail;
+    if (tr.length && (now - tr[tr.length - 1].t > 110 ||
+        Math.abs(1200 * Math.log2(freq / tr[tr.length - 1].f)) > 110)) tr.length = 0;
+    tr.push({ f: freq, t: now });
+    while (now - tr[0].t > 220) tr.shift();
+    if (tr.length < 4) return 0;
+    var hi = 0, lo = 0, i;
+    for (i = 1; i < tr.length; i++) { if (tr[i].f > tr[hi].f) hi = i; if (tr[i].f < tr[lo].f) lo = i; }
+    var c = function (a, b) { return 1200 * Math.log2(a / b); };
+    var spread = c(tr[hi].f, tr[lo].f), first = tr[0].f, last = tr[tr.length - 1].f;
+    if (spread < 60 || spread > 200) return 0;
+    var turned = (c(tr[hi].f, first) > 35 && c(tr[hi].f, last) > 35) || (c(first, tr[lo].f) > 35 && c(last, tr[lo].f) > 35);
+    return turned ? Math.sqrt(tr[hi].f * tr[lo].f) : 0;
+  },
+  // The pitch to grade a singer on. Ears hear the middle of a vibrato, not its edges, so
+  // while the voice is swinging up and back this is the middle of the swing. A steady note
+  // or a slide is graded on the live reading.
+  gradeHz: function () {
+    var tr = this._trail, now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+    if (tr.length < 4 || !(smoothedFreq > 0) || now - tr[tr.length - 1].t > 110) return smoothedFreq;
+    var hi = 0, lo = 0, i;
+    for (i = 1; i < tr.length; i++) { if (tr[i].f > tr[hi].f) hi = i; if (tr[i].f < tr[lo].f) lo = i; }
+    var c = function (a, b) { return 1200 * Math.log2(a / b); };
+    var spread = c(tr[hi].f, tr[lo].f), first = tr[0].f, last = tr[tr.length - 1].f, turn = spread * 0.4;
+    if (spread < 16 || spread > 200) return smoothedFreq;
+    var turned = (c(tr[hi].f, first) > turn && c(tr[hi].f, last) > turn) || (c(first, tr[lo].f) > turn && c(last, tr[lo].f) > turn);
+    if (turned) { this._midF = Math.sqrt(tr[hi].f * tr[lo].f); this._midAt = now; return this._midF; }
+    // At some points of the swing the turn is not in view for a frame or two. Keep the
+    // middle meanwhile, or the reading jumps out to the edge and back.
+    return now - this._midAt < 80 && Math.abs(c(this._midF, smoothedFreq)) < spread ? this._midF : smoothedFreq;
   },
   _miss: function () {
     _pitchMissFrames++;
@@ -43690,6 +43845,7 @@ const PitchEngine = {
       clarity: this.clarity,
       silent: this.silent,
       locked: this.locked,
+      snapped: this.snapped,
       profileId: this.profileId
     };
   }
@@ -43765,9 +43921,8 @@ let _tempoConfidence = 0;        // 0-1, rises as more onsets arrive
 const _TEMPO_MIN_ONSETS = 4;     // minimum onsets for a reading, was 3
 // Hysteresis: don't commit a new tempo unless it persists
 let _tempoCandidate = null;      // BPM value being tested
-let _tempoCandidateAge = 0;      // how many frames it has been close
-const _TEMPO_COMMIT_FRAMES = 8;  // ~130ms at 60fps before committing
-const _TEMPO_HARMONIC_TOL = 0.08;// within 8% of half/double = harmonic
+let _tempoCandidateAt = 0;       // when it was first seen
+const _TEMPO_COMMIT_MS = 400;    // how long a jump must last before it shows
 
 // Perceptual tempo prior: log-Gaussian centered at 120 BPM.
 // Candidates near 120 get a boost; extreme values are penalized.
@@ -43780,8 +43935,7 @@ const _TEMPO_HARMONIC_TOL = 0.08;// within 8% of half/double = harmonic
 
 let _workletNode = null;
 let _workletReady = false;
-let _workletFallback = false;
-let _workletPitchFresh = false;   // true = browser lacks AudioWorklet
+let _workletFallback = false;     // true = browser lacks AudioWorklet
 
 const _WORKLET_CODE = `
 // ── Intonare Analysis Worklet ──────────────────────────────────────────
@@ -43796,14 +43950,6 @@ class IntonareAnalysisProcessor extends AudioWorkletProcessor {
     this.ring = new Float32Array(this.fftSize);
     this.ringPos = 0;
     this.hopCount = 0;
-
-    // Pitch detection state (YIN via FFT)
-    this.pitchSize = 4096;
-    this.pitchRing = new Float32Array(this.pitchSize);
-    this.pitchRingPos = 0;
-    this.pitchHopSize = 2048;      // ~46ms at 44.1kHz, ~21.5 Hz
-    this.pitchHopCount = 0;
-    this.pitchFftSize = 8192;      // >= pitchSize + pitchSize/2
 
     // FFT scratch
     this.fftReal = new Float32Array(this.fftSize);
@@ -43889,71 +44035,6 @@ class IntonareAnalysisProcessor extends AudioWorkletProcessor {
       filters.push(weights);
     }
     return filters;
-  }
-
-  detectPitchYIN() {
-    const N = this.pitchSize, H = N / 2;
-    const buf = this.pitchRing;
-    const rp = this.pitchRingPos;
-
-    // RMS silence gate
-    let rms = 0;
-    for (let i = 0; i < N; i++) { const s = buf[(rp + i) % N]; rms += s * s; }
-    rms = Math.sqrt(rms / N);
-    if (rms < 0.0003) { this.port.postMessage({ type: 'pitch', freq: -1 }); return; }
-
-    // YIN via FFT: d(tau) = term1 + (prefixSum[tau+H] - prefixSum[tau]) - 2*r(tau)
-    const sz = this.pitchFftSize;
-    if (!this._pWr) {
-      this._pWr = new Float32Array(sz); this._pWi = new Float32Array(sz);
-      this._pFr = new Float32Array(sz); this._pFi = new Float32Array(sz);
-      this._pCr = new Float32Array(sz); this._pCi = new Float32Array(sz);
-      this._pPs = new Float64Array(N + 1);
-      this._pYin = new Float32Array(H);
-    }
-    const Wr=this._pWr,Wi=this._pWi,Fr=this._pFr,Fi=this._pFi,Cr=this._pCr,Ci=this._pCi,ps=this._pPs,yin=this._pYin;
-    Wr.fill(0); Wi.fill(0); Fr.fill(0); Fi.fill(0);
-    for (let i = 0; i < H; i++) Wr[i] = buf[(rp + i) % N];
-    for (let i = 0; i < N; i++) Fr[i] = buf[(rp + i) % N];
-    this.fft(Wr, Wi, sz);
-    this.fft(Fr, Fi, sz);
-    for (let i = 0; i < sz; i++) {
-      const a=Wr[i],b=-Wi[i],c=Fr[i],d=Fi[i];
-      Cr[i]=a*c-b*d; Ci[i]=a*d+b*c;
-    }
-    for (let i = 0; i < sz; i++) Ci[i] = -Ci[i];
-    this.fft(Cr, Ci, sz);
-    for (let i = 0; i < sz; i++) Cr[i] /= sz;
-
-    ps[0] = 0;
-    for (let i = 0; i < N; i++) { const s = buf[(rp + i) % N]; ps[i+1] = ps[i] + s*s; }
-    const term1 = ps[H];
-    for (let tau = 0; tau < H; tau++) {
-      const v = term1 + (ps[tau+H] - ps[tau]) - 2*Cr[tau];
-      yin[tau] = v > 0 ? v : 0;
-    }
-    // Cumulative mean normalized difference
-    yin[0] = 1; let running = 0;
-    for (let tau = 1; tau < H; tau++) { running += yin[tau]; yin[tau] *= running > 0 ? tau/running : 1; }
-    // Find first dip below threshold
-    let tau = 2;
-    while (tau < H) {
-      if (yin[tau] < 0.10) { while (tau+1 < H && yin[tau+1] < yin[tau]) tau++; break; }
-      tau++;
-    }
-    if (tau === H || yin[tau] >= 0.18) { this.port.postMessage({ type: 'pitch', freq: -1 }); return; }
-    // Parabolic interpolation
-    if (tau > 0 && tau < H - 1) {
-      const s0=yin[tau-1],s1=yin[tau],s2=yin[tau+1];
-      const den = 2*(2*s1-s2-s0);
-      if (Math.abs(den) > 1e-12) tau += (s2-s0)/den;
-    }
-    const freq = sampleRate / tau;
-    if (freq > 20 && freq < 4500) {
-      this.port.postMessage({ type: 'pitch', freq: freq, rms: rms });
-    } else {
-      this.port.postMessage({ type: 'pitch', freq: -1 });
-    }
   }
 
   processFrame() {
@@ -44130,16 +44211,11 @@ async function _initAnalysisWorklet(ctx) {
     URL.revokeObjectURL(url);
     _workletNode = new AudioWorkletNode(ctx, 'intonare-analysis-processor');
     _workletNode.port.onmessage = function(e) {
-      // Onset/tempo only. Pitch messages ignored (main-thread detectPitch).
+      // Onset and tempo only. Pitch comes from detectPitch on the main thread.
       if (e.data.type === 'onset') {
-        onsetTimes.push(e.data.time);
+        // The worklet stamps audio-clock time; everything else here runs on the page clock.
+        onsetTimes.push(performance.now() - (ctx.currentTime * 1000 - e.data.time));
         if (onsetTimes.length > _SF_MAX_ONSETS) onsetTimes.shift();
-      } else if (e.data.type === 'pitch') {
-        // Feed pitch into the main-thread tuner/vocal range smoothing.
-        // The worklet runs YIN at ~21.5 Hz (hop 2048 at 44.1kHz), same
-        // rate as the native mic path. The main thread still handles the
-        // median filter, EMA smoothing, display, and all consumers.
-        _workletPitchFresh = true;
       }
     };
     _workletReady = true;
@@ -44149,9 +44225,68 @@ async function _initAnalysisWorklet(ctx) {
   }
 }
 
-function _tempoPrior(bpm) {
-  const logRatio = Math.log2(bpm / 120);
+// How likely a tempo is before listening: near the metronome's own setting. Someone who
+// sets 60 and plays quarters means 60, not 120.
+function _tempoPrior(cand) {
+  const logRatio = Math.log2(cand / (bpm > 0 ? bpm : 120));
   return Math.exp(-0.5 * logRatio * logRatio / (0.5 * 0.5));
+}
+
+// ── Beat listener for the phone apps ─────────────────────────────────
+// Compares the loudness of 24 frequency bands every 6 ms with 17 ms earlier. A hit is a
+// jump across many bands at once that also stands out from the hits around it. Times come
+// from counting samples, so uneven frame delivery cannot smear the beat.
+const _BF_N = 1024, _BF_HOP = 256, _BF_BANDS = 24;
+let _bf = null;
+function _beatFeed(x, sr) {
+  const arrive = performance.now();
+  if (!_bf || _bf.sr !== sr || arrive - _bf.lastArrive > 500) {
+    const win = new Float32Array(_BF_N), edge = [];
+    for (let i = 0; i < _BF_N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / _BF_N);
+    for (let b = 0; b <= _BF_BANDS; b++) edge.push(Math.round(100 * Math.pow(100, b / _BF_BANDS) * _BF_N / sr));
+    for (let b = 1; b <= _BF_BANDS; b++) edge[b] = Math.min(_BF_N / 2, Math.max(edge[b], edge[b - 1] + 1));
+    _bf = { sr, win, edge, ring: new Float32Array(_BF_N), pos: 0, hop: 0, seen: 0,
+            re: new Float64Array(_BF_N), im: new Float64Array(_BF_N),
+            past: [0, 1, 2].map(() => new Float32Array(_BF_BANDS).fill(-200)), frames: 0,
+            floor: new Float32Array(_BF_BANDS).fill(0), peak: 0, f1: 0, f2: 0, lastHit: -1e9,
+            base: arrive - x.length / sr * 1000, lastArrive: arrive };
+  }
+  const o = _bf; o.lastArrive = arrive;
+  for (let i = 0; i < x.length; i++) {
+    o.ring[o.pos] = x[i]; o.pos = (o.pos + 1) % _BF_N; o.seen++;
+    if (++o.hop < _BF_HOP) continue;
+    o.hop = 0;
+    if (o.seen >= _BF_N) _beatFrame(o);
+  }
+  // Stay on the page clock if frames were dropped.
+  const lag = arrive - (o.base + o.seen / sr * 1000);
+  if (Math.abs(lag) > 250) { o.base += lag; onsetTimes = []; }
+}
+function _beatFrame(o) {
+  for (let i = 0; i < _BF_N; i++) { o.re[i] = o.ring[(o.pos + i) % _BF_N] * o.win[i]; o.im[i] = 0; }
+  _fftInPlace(o.re, o.im);
+  const cur = o.past.shift(), old = o.past[0];
+  let flux = 0;
+  for (let b = 0; b < _BF_BANDS; b++) {
+    let p = 0;
+    for (let k = o.edge[b]; k < o.edge[b + 1]; k++) p += o.re[k] * o.re[k] + o.im[k] * o.im[k];
+    let db = 10 * Math.log10(p / (o.edge[b + 1] - o.edge[b]) + 1e-9);
+    // Room level per band: falls at once, creeps up 3 dB a second.
+    o.floor[b] = o.frames < 20 ? (o.frames ? Math.max(o.floor[b], db) : db) : Math.min(db + 6, o.floor[b] + 3 * _BF_HOP / o.sr);
+    cur[b] = db = Math.max(db, o.floor[b] + 6);
+    if (o.frames > 20) flux += Math.min(30, Math.max(0, db - Math.max(old[b], old[Math.max(0, b - 1)] - 3, old[Math.min(_BF_BANDS - 1, b + 1)] - 3)));
+  }
+  flux /= _BF_BANDS;
+  o.past.push(cur); o.frames++;
+  // Judge the previous frame, now that both its neighbors are known.
+  const at = o.base + (o.seen - _BF_HOP - _BF_N / 2) / o.sr * 1000;
+  if (o.f1 > 2 && o.f1 > o.peak * 0.35 && o.f1 >= o.f2 && o.f1 > flux && at - o.lastHit > _SF_MINIOI) {
+    o.lastHit = at;
+    onsetTimes.push(at);
+    if (onsetTimes.length > _SF_MAX_ONSETS) onsetTimes.shift();
+  }
+  o.peak = Math.max(o.f1, o.peak * Math.exp(-_BF_HOP / o.sr / 1.5));
+  o.f2 = o.f1; o.f1 = flux;
 }
 
 function detectOnset(buf) {
@@ -44253,71 +44388,57 @@ function _tempoEstimate() {
     return;
   }
 
-  // Compute all inter-onset intervals from the last 10 onsets
-  const recent = onsetTimes.slice(-10);
-  const intervals = [];
-  for (let i = 1; i < recent.length; i++) intervals.push(recent[i] - recent[i - 1]);
-
-  // Outlier rejection: discard intervals deviating >40% from the median
-  intervals.sort((a, b) => a - b);
-  const rawMedian = intervals[Math.floor(intervals.length / 2)];
-  const filtered = intervals.filter(iv => Math.abs(iv - rawMedian) < rawMedian * 0.4);
-  if (filtered.length < 2) { detectedBPM = null; return; }
-
-  // Median of the filtered set
-  filtered.sort((a, b) => a - b);
-  const cleanMedian = filtered[Math.floor(filtered.length / 2)];
-  let bpmVal = 60000 / cleanMedian;
-
-  // Octave-error correction: check half and double tempo against the prior
-  if (bpmVal >= 40 && bpmVal <= 240) {
-    const candidates = [bpmVal];
-    if (bpmVal * 2 <= 240) candidates.push(bpmVal * 2);
-    if (bpmVal / 2 >= 40) candidates.push(bpmVal / 2);
-    // Pick the candidate with the strongest prior weight
-    let best = bpmVal, bestScore = _tempoPrior(bpmVal);
-    for (const c of candidates) {
-      const score = _tempoPrior(c);
-      if (score > bestScore) { best = c; bestScore = score; }
+  // Try every spacing found between hits as the beat. A good beat has most hits on its
+  // grid, few empty grid points, and lies near the metronome setting. Handles eighth
+  // notes and mixed rhythms, where the plain gap between hits is not the beat.
+  const recent = onsetTimes.slice(-12), tried = [];
+  let bpmVal = 0, bestScore = 0, bestHits = 0;
+  for (let i = 0; i < recent.length; i++) for (let j = i + 1; j < Math.min(recent.length, i + 5); j++) {
+    for (const div of [1, 2]) {
+      let P = (recent[j] - recent[i]) / div;
+      if (P < 250 || P > 1500 || tried.some(q => Math.abs(q - P) < q * 0.015)) continue;
+      tried.push(P);
+      let origin = recent[i], hits = [];
+      for (let pass = 0; pass < 2; pass++) {             // fit, then refit on its own hits
+        hits = [];
+        for (const t0 of recent) {
+          const k = Math.round((t0 - origin) / P);
+          if (Math.abs(t0 - origin - k * P) < P * 0.13) hits.push([k, t0]);
+        }
+        const n = hits.length;
+        const mk = hits.reduce((a, h) => a + h[0], 0) / n, mt = hits.reduce((a, h) => a + h[1], 0) / n;
+        let num = 0, den = 0;
+        for (const h of hits) { num += (h[0] - mk) * (h[1] - mt); den += (h[0] - mk) * (h[0] - mk); }
+        if (den > 0) { P = num / den; origin = mt - mk * P; }
+      }
+      if (!(P >= 250 && P <= 1500)) continue;
+      const slots = new Set(hits.map(h => h[0])), keys = [...slots];
+      const span = Math.max(...keys) - Math.min(...keys) + 1;
+      if (slots.size < 3) continue;
+      const score = (hits.length / recent.length) * (slots.size / span) * _tempoPrior(60000 / P);
+      if (score > bestScore) { bestScore = score; bpmVal = 60000 / P; bestHits = slots.size / span * hits.length / recent.length; }
     }
-    bpmVal = best;
   }
+  if (bestHits < 0.3) { detectedBPM = null; return; }     // no steady beat in there
 
   if (bpmVal >= 40 && bpmVal <= 240) {
-    _tempoConfidence = Math.min(1, filtered.length / 6);
+    _tempoConfidence = Math.min(1, recent.length / 7);
     if (detectedBPM == null) {
       // First reading: commit immediately so the display is not empty.
       detectedBPM = Math.round(bpmVal);
-      _tempoCandidate = null; _tempoCandidateAge = 0;
+      _tempoCandidate = null;
     } else {
-      // Hysteresis: if the new value is a harmonic of the current one
-      // (within tolerance), keep the current one unless the candidate
-      // persists for several frames. This prevents the octave-error
-      // bounce (120→60→90 averaged) that plagues naive EMA smoothing.
-      const ratio = bpmVal / detectedBPM;
-      const isHarmonic = (Math.abs(ratio - 0.5) < _TEMPO_HARMONIC_TOL * 0.5) ||
-                         (Math.abs(ratio - 2.0) < _TEMPO_HARMONIC_TOL * 2.0);
+      // Small moves follow at once. A jump has to last a moment before it is believed.
       const rounded = Math.round(bpmVal);
-      if (isHarmonic) {
-        // Candidate is a harmonic: require persistence before committing
-        if (_tempoCandidate && Math.abs(rounded - _tempoCandidate) < 3) {
-          _tempoCandidateAge++;
-          if (_tempoCandidateAge >= _TEMPO_COMMIT_FRAMES) {
-            detectedBPM = rounded;
-            _tempoCandidate = null; _tempoCandidateAge = 0;
-          }
-        } else {
-          _tempoCandidate = rounded; _tempoCandidateAge = 1;
-        }
-      } else {
-        // Non-harmonic change: EMA as before, no gate needed
-        detectedBPM = Math.round(detectedBPM * 0.4 + bpmVal * 0.6);
-        _tempoCandidate = null; _tempoCandidateAge = 0;
-      }
+      if (Math.abs(rounded - detectedBPM) <= Math.max(2, detectedBPM * 0.06)) {
+        detectedBPM = rounded; _tempoCandidate = null;
+      } else if (_tempoCandidate && Math.abs(rounded - _tempoCandidate) <= Math.max(2, rounded * 0.04)) {
+        if (now - _tempoCandidateAt >= _TEMPO_COMMIT_MS) { detectedBPM = rounded; _tempoCandidate = null; }
+      } else { _tempoCandidate = rounded; _tempoCandidateAt = now; }
     }
   } else {
     detectedBPM = null;
-    _tempoCandidate = null; _tempoCandidateAge = 0;
+    _tempoCandidate = null;
   }
 }
 
@@ -44423,15 +44544,8 @@ function _feedHeldPitchConsumers(freq, rms) {
     if (mode === 'tuner' && progState && progState.tunerFace === 'simple')
       updateSimpleFace(freq, activeInst || null);
     if (mode === 'tools') updateIntervalDisplay(freq);
-    if (mode === 'practice' && currentExercise === 'interval') {
-      if (typeof ivtActive !== 'undefined' && ivtActive) ivtCheckPitch(freq);
-      else ivCheckPitch(freq);
-    }
-    if (mode === 'practice' && currentExercise === 'singsing' && !ssPlayingRef) ssCheckPitch(freq);
-    if (mode === 'practice' && currentExercise === 'roadtrip' && typeof rtOnPitch === 'function')
-      rtOnPitch(freq);
-    if (mode === 'tools' && currentTool === 'vocalrange' && typeof vrFeedPitch === 'function')
-      vrFeedPitch(freq, rms);
+    // The singing modules are not fed here. This is the last note kept on screen after the
+    // sound stopped, and nobody should score for singing they are no longer doing.
     updateTooltip(smoothedCents || 0, true);
     var ni = (typeof freqToDisplayNote === 'function') ? freqToDisplayNote(freq) : null;
     if (ni) updateChromaStrip(ni.idx, ni.oct, (smoothedCents != null ? smoothedCents : ni.cents));
@@ -44440,9 +44554,10 @@ function _feedHeldPitchConsumers(freq, rms) {
 
 let _notchSilentArmed = false;
 
+const _paBuf = new Float32Array(4096);    // reused every frame
 function processAudio() {
   if (!isListening) { animFrame = null; return; }
-  const buf = new Float32Array(4096);
+  const buf = _paBuf;
   // Native path: copy the latest 4096 samples the native mic has delivered.
   // WebView path (default): pull from the analyzer exactly as before.
   let _sr;
@@ -44499,6 +44614,8 @@ function processAudio() {
     // No new audio: skip detection, but keep the needle spring integrating at
     // rAF so native (~22 Hz audio) does not look stepped.
     if (typeof _coastNeedle === 'function') _coastNeedle();
+    if (strobeMode && mode !== 'metronome' && !PitchEngine.silent)
+      drawStrobe(smoothedCents || 0, !PitchEngine.locked && Math.abs(smoothedCents || 0) < tuneTolerance(), true);
     animFrame = requestAnimationFrame(processAudio);
     return;
   }
@@ -44507,7 +44624,8 @@ function processAudio() {
     // When the AudioWorklet is active, onset detection runs on the audio
     // thread and posts results via MessagePort. The main-thread detectOnset
     // is the fallback for browsers without AudioWorklet support.
-    if (!_workletReady) detectOnset(buf);
+    // On the phone apps the sound arrives as native frames and _beatFeed does the listening.
+    if (!_workletReady && !_nativeMicActive) detectOnset(buf);
     // Tempo estimation still runs here (it consumes onsetTimes[] which
     // are fed by either the worklet or the fallback).
     _tempoEstimate();
@@ -44542,7 +44660,6 @@ function processAudio() {
     // worklet owns onset/tempo only. Using its pitch here posted -1 on ~2/3 of
     // rAF ticks (worklet hops ~21.5 Hz, rAF ~60 Hz) and shredded soft-hold.
     let freq = detectPitch(buf, _sr);
-    if (_workletPitchFresh) _workletPitchFresh = false;
     // Shared PitchEngine: median + EMA + confidence + soft-hold + profile band.
     pitchSyncFilters(_sr);
     const _pe = PitchEngine.ingest(freq, rms, { profile: pitchActiveProfile() });
@@ -44569,11 +44686,14 @@ function processAudio() {
         activeInst = detectedInstrument;
       } else activeInst = selectedInstrument;
 
+      if (_pe.snapped) clearDisplayNoteSticky();
       const noteInfo = freqToDisplayNote(smoothedFreq);
       if (noteInfo) {
         // Rate-aware cents EMA (same tau on native ~22 Hz and WebView ~60 Hz).
-        const _cAlpha = _rateAlpha(0.18);
-        smoothedCents = smoothedCents === null ? noteInfo.cents
+        const _cAlpha = _rateAlpha(Math.abs(noteInfo.cents - (smoothedCents || 0)) < 1.0 ? 0.18 : 0.40);
+        // A new note starts from its own reading. Carrying the last note's cents over
+        // made a flat string look in tune for its first quarter second.
+        smoothedCents = (smoothedCents === null || _pe.snapped) ? noteInfo.cents
           : smoothedCents * (1 - _cAlpha) + noteInfo.cents * _cAlpha;
         const displayNote = { ...noteInfo, cents: smoothedCents };
 
@@ -44587,6 +44707,7 @@ function processAudio() {
           _noteCandidate = candidateKey;
           _noteCandidateSince = _lockNow;
         }
+        if (_pe.snapped) _noteCandidateSince = 0;     // PitchEngine already confirmed it
         const _nameEl = document.getElementById('noteName');
         const _awaitingFirst = !_lastNoteKey || (_nameEl && _nameEl.classList.contains('silent'));
         const _needMs = _awaitingFirst ? NOTE_FIRST_MS : NOTE_LOCK_MS;
@@ -44603,21 +44724,24 @@ function processAudio() {
         if (strobeMode) drawStrobe(smoothedCents, Math.abs(smoothedCents) < tuneTolerance(), true);
         if (activeInst && mode === 'tuner') updateStringPanel(smoothedFreq, activeInst);
         if (mode === 'tuner' && progState.tunerFace === 'simple') updateSimpleFace(smoothedFreq, activeInst || null);
-        if (mode === 'tools') updateIntervalDisplay(smoothedFreq);
-        if (mode === 'practice' && currentExercise === 'interval') {
-          if (typeof ivtActive !== 'undefined' && ivtActive) ivtCheckPitch(smoothedFreq);
-          else ivCheckPitch(smoothedFreq);
+        if (mode === 'tools') updateIntervalDisplay(PitchEngine.gradeHz());
+        // Singing is graded on live sound only. While _pe.locked, the pitch is the last note
+        // kept on screen after the sound stopped.
+        const _live = !_pe.locked;
+        if (_live && mode === 'practice' && currentExercise === 'interval') {
+          if (typeof ivtActive !== 'undefined' && ivtActive) ivtCheckPitch(PitchEngine.gradeHz());
+          else ivCheckPitch(PitchEngine.gradeHz());
         }
         // Not while the reference tone is sounding: the mic is live throughout and
         // would otherwise hear the app's own speaker. The reference is a clean
         // sustained tone - exactly what the detector is best at - so it locks onto
         // it and reports a perfect match before the singer has made a sound.
-        if (mode === 'practice' && currentExercise === 'singsing' && !ssPlayingRef) ssCheckPitch(smoothedFreq);
-        if (mode === 'practice' && currentExercise === 'roadtrip' && typeof rtOnPitch === 'function') rtOnPitch(smoothedFreq);
+        if (_live && mode === 'practice' && currentExercise === 'singsing' && !ssPlayingRef) ssCheckPitch(PitchEngine.gradeHz());
+        if (_live && mode === 'practice' && currentExercise === 'roadtrip' && typeof rtOnPitch === 'function') rtOnPitch(PitchEngine.gradeHz());
         window.lastCents = smoothedCents;
         window.lastPitchConfidence = (typeof _pe !== 'undefined') ? _pe.confidence : 1;
-        if (mode === 'tools' && currentTool === 'vocalrange' && typeof vrFeedPitch === 'function') {
-          vrFeedPitch(smoothedFreq, rms);
+        if (_live && mode === 'tools' && currentTool === 'vocalrange' && typeof vrFeedPitch === 'function') {
+          vrFeedPitch(PitchEngine.gradeHz(), rms);
         }
       }
       document.getElementById('statusDot').className = 'status-dot active';
@@ -44844,7 +44968,7 @@ function _tuneDetentAllowed() {
 // Live gauge every detection frame. Note letter commits separately (commitNoteName)
 // so a short lock cannot freeze the needle - that freeze is what felt "insensitive."
 function updateLiveMeter(note, freq) {
-  const c = note.cents, abs = Math.abs(c), inTune = abs < tuneTolerance();
+  const c = note.cents, abs = Math.abs(c), inTune = abs < tuneTolerance() + (_wasInTune ? 2 : 0);
 
   if (_silentFadeTimer) { clearTimeout(_silentFadeTimer); _silentFadeTimer = null; }
   const readoutEl = document.getElementById('tunerReadout');
@@ -45038,7 +45162,25 @@ async function _requestMicPermission() {
   }
 }
 
-async function startMic(_opts) {
+// Starting the mic takes a moment (permission, then the device). If the app leaves the
+// screen inside that moment, the background handler finds nothing to stop, and the mic
+// would come up behind the user's back. Each start path checks this once it is live.
+var _appInactive = false;
+function _micLateStart() {
+  if (!_appInactive && document.visibilityState !== 'hidden') return false;
+  _micWasLive = true;      // take it back on return, like any mic that was on
+  stopMic();
+  return true;
+}
+var _micStartP = null;
+// Two callers can ask at once (a tap and the screen sync). They share one start, or the
+// second stream would replace the first and leave it running with nothing to stop it.
+function startMic(_opts) {
+  if (_micStartP) return _micStartP;
+  _micStartP = _startMicNow(_opts).finally(function () { _micStartP = null; });
+  return _micStartP;
+}
+async function _startMicNow(_opts) {
   // Native path opt-in sets. Endgame is native-everywhere; WebView is the
   // per-surface fallback (any native failure drops to it via the catch below).
   // Road Trip IS clean-signal despite playing distractor music: rtOnPitch only
@@ -45074,6 +45216,7 @@ async function startMic(_opts) {
       if (typeof pitchSyncFilters === 'function') pitchSyncFilters(_nativeSampleRate || 44100);
       if (typeof PitchEngine !== 'undefined') PitchEngine.reset();
       isListening = true; try { if (window._hv2SyncMic) _hv2SyncMic(); } catch (e) {}
+      if (_micLateStart()) return;
       const hvw = document.getElementById('headerVolWrap');
       if (hvw) hvw.classList.add('active');
       if (mode === 'tuner') pitchHistStart();
@@ -45198,6 +45341,7 @@ async function startMic(_opts) {
       }).catch(() => {}); } catch(e) {}
     }
     isListening = true; try { if (window._hv2SyncMic) _hv2SyncMic(); } catch (e) {}
+      if (_micLateStart()) return;
     _iosSyncAudioMode('mic start');   // now that the flag is true, this resolves
                                       // to .playAndRecord + speaker snap-back
     // 'listening' already added in toggleMic for immediate feedback
@@ -45251,7 +45395,7 @@ function stopMic() {
   smoothedCents = 0;
   _pitchHistIdx = 0;   // clear the median window on mic stop
   _detectCandidate = null; _detectCandidateSince = 0;
-  detectedBPM = null; onsetTimes = []; _sfPrevMag = null; _sfHistory = []; _tempoConfidence = 0;
+  detectedBPM = null; onsetTimes = []; _sfPrevMag = null; _sfHistory = []; _tempoConfidence = 0; _bf = null;
   const _mbStop = document.getElementById('micBtn');
   _mbStop.className = 'head-btn mic-head-btn';
   _mbStop.style.boxShadow = '';
@@ -45502,6 +45646,29 @@ function intonareMicAudioConfig() {
   return { aec: aec, ns: false, agc: false };
 }
 
+// iPhones may deliver 2048 to 4800 samples at a time, which is only 10 to 20 readings a
+// second: too few to follow a vibrato or a quick change of note. A large delivery goes into
+// the ring in steps of about 1024, one per screen frame, so each step gets its own reading.
+let _ringSteps = [], _ringStepTimer = null;
+function _ringStepNow() {
+  const part = _ringSteps.shift();
+  if (part) { _nativeRingPush(part); _nfStat(part.length); }
+}
+function _ringStepsClear() { _ringSteps = []; clearInterval(_ringStepTimer); _ringStepTimer = null; }
+function _nativeRingPushSteps(frame) {
+  while (_ringSteps.length) _ringStepNow();          // the last delivery must be in first
+  const parts = Math.max(1, Math.min(5, Math.round(frame.length / 1024)));
+  const size = Math.ceil(frame.length / parts);
+  for (let i = 0; i < frame.length; i += size) _ringSteps.push(frame.subarray(i, i + size));
+  _ringStepNow();
+  if (_ringSteps.length && !_ringStepTimer) {
+    _ringStepTimer = setInterval(function () {
+      _ringStepNow();
+      if (!_ringSteps.length) { clearInterval(_ringStepTimer); _ringStepTimer = null; }
+    }, 17);
+  }
+}
+
 async function _nativeMicStart() {
   const p = _getNativeMicPlugin();
   if (!p) throw new Error('IntonareMic plugin not found');
@@ -45516,10 +45683,10 @@ async function _nativeMicStart() {
       let frame;
       try { frame = _nativeB64ToFloat32(fr.pcm); } catch (e) { return; }
       if (fr.sampleRate) _nativeSampleRate = fr.sampleRate;
+      if (mode === 'metronome') _beatFeed(frame, _nativeSampleRate);   // Analyze tab: before filtering
       _nfEnsureSr(_nativeSampleRate);   // rebuild the bandpass if the device rate differs
       _nfApply(frame);           // bandpass to match the WebView pre-filter
-      _nativeRingPush(frame);
-      _nfStat(frame.length);     // diagnostic: native frame rate + size
+      _nativeRingPushSteps(frame);
     });
   }
   // Per-surface processing config (AEC/NS/AGC) + PCM streaming for detection.
@@ -45541,6 +45708,7 @@ function _nativeMicStop() {
   if (_nativeFrameListener) { const l = _nativeFrameListener; _quiet(function () { return l.remove(); }); _nativeFrameListener = null; }
   if (_nativeLevelListener) { const l = _nativeLevelListener; _quiet(function () { return l.remove(); }); _nativeLevelListener = null; }
   if (p) _quiet(function () { return p.stop({}); });
+  _ringStepsClear();
   _nativeRing.fill(0);
   _nativeRingFilled = 0;
 }
@@ -45631,7 +45799,7 @@ function micNudge(kind) {
 }
 async function micSyncToScreen() {
   if (_micSyncBusy || _micResuming || _micWasLive) return;
-  if (document.visibilityState === 'hidden') return;
+  if (_appInactive || document.visibilityState === 'hidden') return;
   _micSyncBusy = true;
   try {
     if (!micNeededNow()) {
@@ -46725,11 +46893,14 @@ function isTrainFree(name) { return FREE_TRAIN.includes(name); }
 
 // Grant/revoke Pro and persist. Called by the unlock code and (later) by a
 // confirmed purchase / restore.
-function grantPro(persistNative) {
+function grantPro(silent) {
   progState.hasPro = true;
   progSave();
   // Reflect the unlock everywhere (remove lock badges, update paywall, etc.)
   try { refreshProUI(); } catch (e) {}
+  // The launch check runs every time the app opens. An owner already knows, so no
+  // celebration there; it belongs to a purchase, a restore or a code.
+  if (silent === 'silent') return;
   // The paywall that led here is done; close it so it does not sit behind the
   // celebration.
   try { closePaywall(); } catch (e) {}
@@ -46775,7 +46946,7 @@ async function configureRevenueCat() {
     // new device, prior purchase), reflect it without making them tap Restore.
     try {
       const info = await P.getCustomerInfo();
-      if (_rcHasPro(info && info.customerInfo)) grantPro(true);
+      if (_rcHasPro(info && info.customerInfo)) grantPro('silent');
     } catch (e) {}
     // Prefetch the price so the paywall can show it immediately.
     try { await refreshPaywallPrice(); } catch (e) {}
@@ -55667,8 +55838,8 @@ const TOURS = {
       body: 'The &#9881; button opens Settings, where you can switch note naming between English (C D E&hellip;) and Solfege (Do Re Mi&hellip;), toggle Teaching Mode, adjust audio latency, and more.',
       bodyIt: 'Il pulsante &#9881; apre le Impostazioni, dove puoi cambiare la nomenclatura delle note tra inglese (C D E&hellip;) e solfeggio (Do Re Mi&hellip;), attivare la Modalit&agrave; Didattica, regolare la latenza audio e altro.' },
     { selector: '.logo', title: 'Help & Tours', titleIt: 'Aiuto e Tour',
-      body: 'In any module, <strong>press and hold the title</strong> to replay its tour. For a quick explainer on a single control, look for the small <strong>?</strong> buttons next to each panel.',
-      bodyIt: 'In qualsiasi modulo, <strong>tieni premuto il titolo</strong> per rivedere il tour. Per una spiegazione rapida di un singolo controllo, cerca i piccoli pulsanti <strong>?</strong> accanto a ogni pannello.' },
+      body: 'In any module, tap <strong>?</strong> at the top to replay its tour. For a quick explainer on a single control, look for the small <strong>?</strong> buttons next to each panel.',
+      bodyIt: 'In qualsiasi modulo, tocca <strong>?</strong> in alto per rivedere il tour. Per una spiegazione rapida di un singolo controllo, cerca i piccoli pulsanti <strong>?</strong> accanto a ogni pannello.' },
   ],
 
   tuner: [
@@ -55683,8 +55854,8 @@ const TOURS = {
       selector: '#tooltipBar',
       title: 'Plain-English Guidance',
       titleIt: 'Guida Testuale',
-      bodyIt: 'Il tooltip dice cosa fare: un po\' basso, abbassa, e così via. Seguilo finché non appare IN TUNE.',
-      body: 'Below the meter sits a plain-language verdict: "tune higher", "tune lower", or "in tune". No cents-reading needed.'
+      bodyIt: 'Sotto la nota l&rsquo;accordatore ti dice a parole se salire, scendere o se sei intonato, quindi non devi per forza leggere i cents.',
+      body: 'Under the note, the tuner tells you in plain words to tune higher, tune lower, or that you&rsquo;re in tune, so you never have to read cents.'
     },
     {
       selector: '.chroma-strip',
@@ -55738,11 +55909,11 @@ const TOURS = {
       body: '<strong>CLICK</strong> is the full metronome controls with groove patterns. <strong>ANALYZE</strong> turns on the mic to detect your playing tempo in real time. <strong>RAMP</strong> gradually accelerates or decelerates from one BPM to another.',
       bodyIt: '<strong>CLICK</strong> sono i controlli completi del metronomo con pattern groove. <strong>ANALYZE</strong> attiva il mic per rilevare il tuo tempo in tempo reale. <strong>RAMP</strong> accelera o decelera gradualmente da un BPM a un altro.' },
     { selector: '.metro-bpm-card', title: 'Set the Tempo', titleIt: 'Imposta il Tempo',
-      body: 'Adjust BPM with the slider or the &plusmn; buttons, up to 300 BPM. The Italian tempo marking underneath (Andante, Allegro&hellip;) updates as you drag.',
-      bodyIt: 'Regola il BPM con il cursore o i pulsanti &plusmn;, fino a 300 BPM. Il termine italiano sotto (Andante, Allegro&hellip;) si aggiorna mentre trascini.' },
-    { selector: '.card.metro', title: 'Beat Visual', titleIt: 'Visuale del Battito',
-      body: 'The big ring pulses on every beat, and <strong>beat 1</strong> flashes the accent color. The dots below track which beat you&rsquo;re on. For a fullscreen flash screen the whole band can see, tap the expand button.',
-      bodyIt: 'Il grande anello pulsa su ogni battito, e il <strong>battito 1</strong> lampeggia con il colore accento. I puntini sotto indicano il battito corrente. Per una schermata flash a schermo intero, tocca il pulsante espandi.' },
+      body: 'Adjust BPM with the wheel or the &plusmn; buttons, up to 300 BPM. The Italian tempo marking underneath (Andante, Allegro&hellip;) updates as you drag.',
+      bodyIt: 'Regola il BPM con la rotella o i pulsanti &plusmn;, fino a 300 BPM. Il termine italiano sotto (Andante, Allegro&hellip;) si aggiorna mentre trascini.' },
+    { selector: '.screen-beat-info', title: 'Beat Visual', titleIt: 'Visuale del Battito',
+      body: 'The number and the dots show which beat you&rsquo;re on, and <strong>beat 1</strong> stands out in its own color. For a full-screen flash the whole band can see, tap <strong>BAND FLASH</strong> further down.',
+      bodyIt: 'Il numero e i puntini mostrano su quale battito sei, e il <strong>battito 1</strong> spicca con un colore diverso. Per un flash a schermo intero che tutta la band pu&ograve; vedere, tocca <strong>BAND FLASH</strong> pi&ugrave; in basso.' },
     { selector: '.metro-mode-chips', title: 'Metro vs Groove', titleIt: 'Metro vs Groove',
       body: '<strong>METRO</strong> is a standard click, every beat identical. <strong>GROOVE</strong> switches to a rhythmic accent pattern: son clave, bossa, swing and more. Tap the groove name to browse the library.',
       bodyIt: '<strong>METRO</strong> &egrave; un click standard, ogni battito identico. <strong>GROOVE</strong> passa a un pattern ritmico: son clave, bossa, swing e altro. Tocca il nome del groove per sfogliare la libreria.' },
@@ -55774,7 +55945,7 @@ var TOUR_NAV = {
   chords:     function (i) { if (i === 2) ceOpenPool(); else ceClosePool(); },
   poly:       function (i) { prSetTab(i <= 1 ? 'listen' : 'practice'); },
   chordle:    function (i) {
-    if (i >= 0) { if (!chordleProg) chordleNewGame(chordleDiff === 'custom' ? 'easy' : (chordleDiff || 'easy')); }
+    if (i >= 0 && i !== 3) { if (!chordleProg) chordleNewGame(chordleDiff === 'custom' ? 'easy' : (chordleDiff || 'easy')); }
     else { chordleStop(); chordleInit(); }
   },
   diadle:     function (i) {
@@ -55786,7 +55957,7 @@ var TOUR_NAV = {
   tonale:     function (i) {
     var game = document.getElementById('tonaleGame');
     var inGame = game && game.style.display !== 'none';
-    if (i === 1) { if (!inGame) tonaleStartMode('easy', false); if (typeof tonaleReadyTO !== 'undefined') clearTimeout(tonaleReadyTO); if (typeof tonaleListenTick !== 'undefined') clearInterval(tonaleListenTick); var b = document.getElementById('tonaleListenBar'); if (b) b.style.opacity = '1'; }
+    if (i >= 1) { if (!inGame) tonaleStartMode('easy', false); if (typeof tonaleReadyTO !== 'undefined') clearTimeout(tonaleReadyTO); if (typeof tonaleListenTick !== 'undefined') clearInterval(tonaleListenTick); var b = document.getElementById('tonaleListenBar'); if (b) b.style.opacity = '1'; }
     else { var b2 = document.getElementById('tonaleListenBar'); if (b2) b2.style.opacity = ''; if (inGame) tonaleBackToPicker(); }
   },
   rhythmread: function (i) {
@@ -55807,8 +55978,21 @@ var TOUR_NAV = {
   },
   roadtrip:   function (i) {
     var wrap = document.querySelector('#exRoadTrip .rt-stage-wrap'), tm = document.getElementById('rtTripMeter');
-    if (i >= 1) { if (wrap) wrap.classList.remove('menu-mode'); if (tm) tm.style.display = ''; }
-    else { if (wrap) wrap.classList.add('menu-mode'); if (tm) tm.style.display = 'none'; }
+    var mn = document.getElementById('rtMenu'), sg = document.getElementById('rtStage');
+    if (i >= 1) {
+      // Same end state as rtDriveStart, minus the sound and the timers: menu away, map unrolled.
+      if (wrap) wrap.classList.remove('menu-mode', 'map-hidden');
+      if (mn) mn.classList.add('gone');
+      if (sg) sg.classList.add('open');
+      if (tm) tm.style.display = 'flex';
+      try { rtBuildOverlay(); rtSetMap(RT_CITIES[0].x, RT_CITIES[0].y); rtSetVehicle('start'); rtPaintPins(); } catch (e) {}
+    }
+    else {
+      if (wrap) wrap.classList.add('menu-mode');
+      if (mn) mn.classList.remove('gone');
+      if (sg) sg.classList.remove('open');
+      if (tm) tm.style.display = 'none';
+    }
   },
   cof:        function (i) { cofSelected = (i === 4) ? 0 : -1; cofDraw(); cofUpdateInfo(); cofRenderScale(); },
   transpose:  function (i) { tpSetTab(i >= 2 ? 'chord' : 'key'); },
@@ -55889,7 +56073,7 @@ Object.assign(TOURS, {
       bodyIt:'Cambia il timbro usato per suonare l&rsquo;accordo. Timbri diversi allenano aspetti diversi dell&rsquo;orecchio.' },
   ],
   singsing: [
-    { selector:'#ssStrip', previewSelector:'#ssStrip',
+    { selector:'.ss-strip-wrap', previewSelector:'#ssStrip',
       title:'Match the Pitch', titleIt:'Intona la Nota',
       body:'A reference note plays; <strong>sing or hum it back</strong>. The current note sits centered; for melodies and arpeggios it slides along as you nail each one. Turn on the mic and the app scores your pitch live.',
       bodyIt:'Viene suonata una nota di riferimento; <strong>cantala o canticchiala</strong>. La nota corrente sta al centro; per melodie e arpeggi scorre man mano che le centri. Attiva il mic e l&rsquo;app valuta la tua intonazione dal vivo.' },
@@ -55943,28 +56127,28 @@ Object.assign(TOURS, {
       bodyIt:'Tocca per suonare il click di riferimento. Si ferma dopo qualche battuta, poi tocca a te.' },
   ],
   tempoguess: [
-    { selector:'#tgBeatClock',
+    { selector:'#tgHudDiff', previewSelector:'#tgHudDiff',
       title:'Difficulty', titleIt:'Difficolt\u00e0',
-      body:'Tap to cycle: EASY gives you a narrow range and a visual hint, NORMAL widens the range, HARD removes the hint, and INSANE adds a groove and a subdivision to identify on top of the BPM.',
-      bodyIt:'Tocca per cambiare: FACILE d\u00e0 un intervallo stretto con aiuto visivo, NORMALE allarga l\u2019intervallo, DIFFICILE toglie l\u2019aiuto, e FOLLE aggiunge groove e suddivisione oltre al BPM.' },
-    { selector:'#tgHudDiff', previewSelector:'.tg-diff.tg-hud-left',
+      body:'Tap to change the level. <strong>EASY</strong> stays between 60 and 140 BPM in steps of five, while <strong>NORMAL</strong> and <strong>HARD</strong> widen the range and can land on any number. <strong>INSANE</strong> also picks the click and the feel for you.',
+      bodyIt:'Tocca per cambiare livello. <strong>FACILE</strong> resta tra 60 e 140 BPM a passi di cinque, mentre <strong>NORMALE</strong> e <strong>DIFFICILE</strong> allargano l\u2019intervallo e possono scegliere qualsiasi numero. <strong>FOLLE</strong> decide anche il click e il feel al posto tuo.' },
+    { selector:'#tgBeatClock', previewSelector:'#tgBeatClock',
       title:'Beat Clock', titleIt:'Orologio del Ritmo',
-      body:'A visual metronome that pulses at a hidden tempo. Watch it, feel the pulse, then <strong>drag the slider</strong> to guess the BPM.',
-      bodyIt:'Un metronomo visivo che pulsa a un tempo nascosto. Osservalo, senti il ritmo, poi <strong>trascina il cursore</strong> per indovinare il BPM.' },
+      body:'Tap <strong>PLAY TEMPO</strong> and the clock follows a click at a hidden tempo. Listen until you can feel the pulse, then work out how fast it is.',
+      bodyIt:'Tocca <strong>ASCOLTA IL TEMPO</strong> e l\u2019orologio segue un click a un tempo nascosto. Ascolta finch\u00e9 non senti bene la pulsazione, poi prova a capire quanto \u00e8 veloce.' },
     { selector:'#tgGuessSlider', previewSelector:'#tgGuessSlider',
       title:'Your Guess', titleIt:'La Tua Risposta',
-      body:'Drag to set your BPM guess. The number updates as you drag, so tap <strong>SUBMIT</strong> when you&rsquo;re ready.',
-      bodyIt:'Trascina per impostare il tuo BPM. Il numero si aggiorna mentre trascini, quindi tocca <strong>CONFERMA</strong> quando sei pronto.' },
-    { selector:'#tgRevealActual', previewSelector:'#tgRevealActual',
+      body:'Drag the slider to the BPM you think you heard, or fine-tune it with the plus and minus buttons. Tap <strong>LOCK IN</strong> when you&rsquo;re ready. If you&rsquo;re stuck, <strong>HINT</strong> cuts the range in half, but that round won&rsquo;t add to your streak.',
+      bodyIt:'Trascina il cursore sul BPM che pensi di aver sentito, oppure aggiustalo con i pulsanti pi\u00f9 e meno. Tocca <strong>INSERISCI</strong> quando sei pronto. Se sei in difficolt\u00e0, <strong>AIUTO</strong> dimezza l\u2019intervallo, ma quel round non aumenta la serie.' },
+    { selector:'#tgResultBox', previewSelector:'#tgResultBox',
       title:'The Answer', titleIt:'La Risposta',
-      body:'After submitting, the real tempo appears here with your score. The closer you are, the higher the streak.',
-      bodyIt:'Dopo aver confermato, il tempo reale appare qui con il tuo punteggio. Pi&ugrave; sei vicino, pi&ugrave; alta &egrave; la serie.' },
+      body:'Once you lock in, the real tempo shows here next to your guess. Anything within 10 BPM keeps your streak going.',
+      bodyIt:'Dopo la conferma, il tempo reale appare qui accanto alla tua risposta. Se sei entro 10 BPM, la serie continua.' },
   ],
   poly: [
-    { selector:'#prModeRowTap', previewSelector:'#prModeRowTap',
+    { selector:'#prRatioBtn', previewSelector:'#prRatioBtn',
       title:'Polyrhythm', titleIt:'Poliritmia',
-      body:'Two rhythms play at once in a ratio, like 3 against 2. Feel how they interlock. Use the mode row to pick the ratio you want to practice.',
-      bodyIt:'Due ritmi suonano insieme in un rapporto, come 3 contro 2. Senti come si intrecciano. Usa la riga modalit&agrave; per scegliere il rapporto da esercitare.' },
+      body:'Two rhythms play at once in a ratio, like 3 against 2. Feel how they interlock. Tap <strong>RATIO</strong> to pick the one you want to practice.',
+      bodyIt:'Due ritmi suonano insieme in un rapporto, come 3 contro 2. Senti come si intrecciano. Tocca questo pulsante per scegliere il rapporto da esercitare.' },
     { selector:'#prTabListen', previewSelector:'#prTabListen',
       title:'Three Tabs', titleIt:'Tre Schede',
       body:'LISTEN plays the polyrhythm. PRACTICE gives you a tap zone for each voice, one at a time. CHALLENGE turns the same ratios into a scored test.',
@@ -55991,10 +56175,10 @@ Object.assign(TOURS, {
       title:'Submit & Config', titleIt:'Conferma e Config',
       body:'<strong>Submit</strong> locks in your current guess. The <strong>config button</strong> switches you to a custom game, where you choose which chord qualities the progression can draw from.',
       bodyIt:'<strong>Conferma</strong> blocca il tentativo attuale. Il <strong>pulsante config</strong> ti porta in una partita personalizzata, dove scegli da quali qualit&agrave; di accordo pu&ograve; attingere la progressione.' },
-    { selector:'#chordleCfgBtn', previewSelector:'#chordleCfgBtn',
+    { selector:'#exChordle [onclick="chordleStartDaily()"]', previewSelector:'#chordleCfgBtn',
       title:'Daily Mode', titleIt:'Modalità Giornaliera',
-      body:'The daily puzzle is the button on the difficulty screen: the same progression for everyone, one go per day, and a new one at midnight. The config button is for custom games, not the daily.',
-      bodyIt:'Il puzzle giornaliero &egrave; il pulsante nella schermata delle difficolt&agrave;: la stessa progressione per tutti, un tentativo al giorno e una nuova a mezzanotte. Il pulsante config serve per le partite personalizzate, non per il giornaliero.' },
+      body:'The daily puzzle gives everyone the same progression. You get one go per day, and a new one arrives at midnight.',
+      bodyIt:'Il puzzle giornaliero propone a tutti la stessa progressione. Hai un tentativo al giorno e a mezzanotte ne arriva una nuova.' },
   ],
   diadle: [
     { selector:'#diadleBoard', previewSelector:'#diadleBoard',
@@ -56023,7 +56207,7 @@ Object.assign(TOURS, {
       title:'Listen, Then Drag', titleIt:'Ascolta, Poi Trascina',
       body:'Tap <strong>LISTEN</strong> to hear the target, drag the slider until your tone matches it, then <strong>LOCK IN</strong>. The closer you land, the higher the score.',
       bodyIt:'Tocca <strong>ASCOLTA</strong> per sentire il bersaglio, trascina il cursore finché il tuo suono lo abbina, poi <strong>BLOCCA</strong>. Più sei preciso, più alto il punteggio.' },
-    { selector:'#micBtn',
+    { selector:'#tonaleSlider',
       title:'No Visual Aids', titleIt:'Senza Aiuti Visivi',
       body:'There are no visual aids during the round, so it&rsquo;s all ear. The reveal then shows the <strong>Target</strong> and <strong>You</strong> side by side in cents.',
       bodyIt:'Durante il round non ci sono aiuti visivi, quindi conta solo l&rsquo;orecchio. Il risultato mostra poi <strong>Bersaglio</strong> e <strong>Tu</strong> fianco a fianco in cents.' },
@@ -56041,10 +56225,10 @@ Object.assign(TOURS, {
       title:'Difficulty', titleIt:'Difficoltà',
       body:'Tap the difficulty button to choose which rhythmic values appear; start with quarter notes, then add eighths and dotted values as you improve.',
       bodyIt:'Tocca il pulsante difficolt&agrave; per scegliere i valori ritmici; inizia con le semiminime, poi aggiungi crome e valori puntati man mano che migliori.' },
-    { selector:'#rrBpmSlider', previewSelector:'#rrBpmSlider',
+    { selector:'#rrBpmBtn', previewSelector:'#rrBpmBtn',
       title:'Tempo', titleIt:'Tempo',
-      body:'The BPM slider sets how fast the pattern plays back. Start slow to read the rhythm off the staff, then push it up as the pattern becomes familiar.',
-      bodyIt:'Il cursore del BPM imposta la velocit\u00e0 di riproduzione. Parti lento per leggere il ritmo, poi alzalo man mano che diventa familiare.' },
+      body:'Tap here to set how fast the pattern plays. Start slow to read the rhythm off the staff, then push it up as the pattern becomes familiar.',
+      bodyIt:'Tocca qui per impostare la velocit\u00e0 del pattern. Parti lento per leggere il ritmo, poi alzalo man mano che diventa familiare.' },
   ],
   chordtool: [
     { selector:'#cpChordName', previewSelector:'#cpChordName',
@@ -56151,7 +56335,7 @@ Object.assign(TOURS, {
       title:'Play Back', titleIt:'Riproduci',
       body:'Loops the progression. Play it round a few times and you hear which changes work and which do not, which the grid alone will not tell you.',
       bodyIt:'Manda la progressione in loop, cos\u00ec la senti invece di leggerla. Falla girare qualche volta e senti quali cambi funzionano e quali no, cosa che la griglia da sola non ti dice.' },
-    { selector:'#progBpmGroove', previewSelector:'#progBpmGroove',
+    { selector:'#progBpmDisplay', previewSelector:'#progBpmGroove',
       title:'Groove & BPM', titleIt:'Groove e BPM',
       body:'Pair a drum groove with the progression and set the tempo. The groove plays under your chords, and the BPM slider adjusts both at once.',
       bodyIt:'Abbina un groove di batteria e imposta il tempo. Il groove suona sotto gli accordi e il cursore del BPM regola entrambi.' },
@@ -56331,8 +56515,8 @@ Object.assign(TOURS, {
   relpitch: [
     { selector:'#rlpTabs', previewSelector:'#rlpTabs',
       title:'Two Ways In', titleIt:'Due Modi',
-      body:'<strong>Practice</strong> deals you one note at a time at your own pace and keeps no score. <strong>The Climb</strong> is the same skill turned into a game, with twenty-four rungs to get through and a wrong answer ending the run.',
-      bodyIt:'<strong>Esercizio</strong> ti propone una nota alla volta senza tenere il punteggio, cos&igrave; puoi restarci quanto vuoi. <strong>La Scalata</strong> &egrave; la stessa abilit&agrave; trasformata in gioco, con ventiquattro gradini da superare e una risposta sbagliata che chiude la partita.' },
+      body:'<strong>Practice</strong> deals you one note at a time at your own pace and keeps no score. <strong>Challenge</strong> is The Climb, the same skill turned into a game, with twenty-four rungs to get through and a wrong answer ending the run.',
+      bodyIt:'<strong>Esercizio</strong> ti propone una nota alla volta senza tenere il punteggio, cos&igrave; puoi restarci quanto vuoi. <strong>Sfida</strong> &egrave; La Scalata, la stessa abilit&agrave; trasformata in gioco, con ventiquattro gradini da superare e una risposta sbagliata che chiude la partita.' },
     { selector:'#rlpStage .rlp-bed', previewSelector:'#rlpStage',
       title:'One Note, No Context', titleIt:'Una Nota, Nessun Contesto',
       body:'A note sounds on its own, with <strong>no key established and no reference tone first</strong>. What you&rsquo;re practicing is holding a pitch in your head well enough to recognize the next one against it, which is a different thing from working an interval out.',
@@ -56681,7 +56865,16 @@ function tourPeek(name) {
     var n = TOURS[name].length;
     // The module's own name, as the header shows it, in plain capitals-to-title case.
     var nm = '';
-    try { nm = (document.getElementById('appLogo').textContent || '').trim(); } catch (e0) {}
+    try {
+      // Inside a module the logo holds only a zero-width space; the name is the module title.
+      // Games swap that title for their own line ("pick a difficulty"), so exercises use the name table.
+      if (typeof currentExercise !== 'undefined' && currentExercise === name && EXERCISE_NAME_KEYS[name]) nm = EXERCISE_NAME(name);
+      else {
+        var mt = document.body.classList.contains('in-module') && document.querySelector('#headerTagline .hdr-mod-title');
+        nm = (mt || document.getElementById('appLogo')).textContent || '';
+      }
+      nm = nm.replace(/\u200b/g, '').trim();
+    } catch (e0) {}
     if (!nm || nm.toLowerCase() === 'intonare') nm = String(name).replace(/([a-z])([A-Z])/g, '$1 $2');
     nm = nm.toLowerCase().replace(/(^|\s)([a-z\u00e0-\u00ff])/g, function (m0, a0, b0) { return a0 + b0.toUpperCase(); })
            .replace(/\b(Of|The|And|To|Di|Del|Della)\b/g, function (w) { return w.toLowerCase(); });
@@ -56961,7 +57154,9 @@ function showStep(idx) {
     return;
   }
   document.getElementById('tourOverlay').classList.remove('tour-wait');
-  const target = document.querySelector(step.selector);
+  // First match that is on screen: Piano, Organ and Rhodes each have their own SONGS button.
+  const _hits = Array.from(document.querySelectorAll(step.selector));
+  const target = _hits.find(function (e) { return e.getClientRects().length; }) || _hits[0];
   // Section tours skip steps whose target isn't rendered (spotlight needs a
   // visible element). Module tours use a fixed card + preview: the text teaches
   // even when the element is on another screen (e.g. difficulty screens), so
@@ -57052,6 +57247,10 @@ function showStep(idx) {
       _replay = (progState.lang === 'it')
         ? '<span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>Impostazioni \u2192 Rivedi il Tour di Benvenuto</strong>.</span>'
         : '<span class="tour-replay-note">\u21bb To see this again any time: <strong>Settings \u2192 Re-run Welcome Tour</strong>.</span>';
+    } else if (currentTourKey !== 'musicquiz' && currentTourKey !== 'roadtrip') {
+      _replay = (progState.lang === 'it')
+        ? '<span class="tour-replay-note">\u21bb Per rivedere questa guida, tocca <strong>?</strong> in alto.</span>'
+        : '<span class="tour-replay-note">\u21bb To see this again any time, tap <strong>?</strong> at the top.</span>';
     } else {
       _replay = (progState.lang === 'it')
         ? '<span class="tour-replay-note">\u21bb Per rivedere questa guida: <strong>tieni premuto il titolo</strong> in alto.</span>'
@@ -57269,7 +57468,7 @@ HELP_CONTENT.tempo = {
 };
 HELP_CONTENT.tempoguess = {
   title: 'Tempo Guess',
-  body: 'A tempo plays and you <strong>name the BPM by ear</strong>: drag the slider to your guess and submit. The app scores how close you were. It builds the skill of recognizing tempo in absolute terms, useful for counting in songs or dialling in a click without a reference.'
+  body: 'A tempo plays and you <strong>name the BPM by ear</strong>: drag the slider to your guess and lock it in. The app scores how close you were, and <strong>HINT</strong> cuts the range in half if you\'re stuck, though that round won\'t add to your streak. It builds the skill of recognizing tempo in absolute terms, useful for counting in songs or dialling in a click without a reference.'
 };
 HELP_CONTENT.poly = {
   title: 'Polyrhythm',
@@ -58006,7 +58205,7 @@ var NC_CARDS = [
   { id:'gClef', g:'E050', fs:50.0, dy:11.0, h:88, w:34, mode:'',
     name:"Treble clef", def:"Curls around the G above middle C; used by higher instruments and the right hand at the piano.", nameIt:"Chiave di violino", defIt:"Si avvolge intorno al Sol sopra il Do centrale; la usano gli strumenti acuti e la mano destra al pianoforte.", grp:'clef', packs:["staff", "beginner"] },
   { id:'fClef', g:'E062', fs:50.0, dy:-9.3, h:45, w:34, mode:'',
-    name:"Bass clef", def:"Its two dots sit either side of the F below middle C; used by lower instruments and the left hand at the piano.", nameIt:"Chiave di basso", defIt:"I due punti stanno ai lati del Fa sotto il Do centrale; la usano gli strumenti gravi e la mano sinistra al pianoforte.", grp:'clef', packs:["staff", "beginner"] },
+    name:"Bass clef", def:"Its two dots sit on either side of the F below middle C; used by lower instruments and the left hand at the piano.", nameIt:"Chiave di basso", defIt:"I due punti stanno ai lati del Fa sotto il Do centrale; la usano gli strumenti gravi e la mano sinistra al pianoforte.", grp:'clef', packs:["staff", "beginner"] },
   { id:'cClef', g:'E05C', fs:50.0, dy:0.0, h:51, w:35, mode:'',
     name:"C clef", def:"Its center marks middle C; called alto on the middle line, tenor on the fourth.", nameIt:"Chiave di Do", defIt:"Il suo centro segna il Do centrale; si dice di contralto sulla terza riga, di tenore sulla quarta.", grp:'clef', packs:["staff"] },
   { id:'gClef8vb', g:'E052', fs:50.0, dy:5.5, h:99, w:34, mode:'',
@@ -59515,15 +59714,13 @@ function ivtCheckPitch(detectedFreq) {
   if (ivtMode !== 'sing' || ivtAnswered) return;
   var semis = 12 * Math.log2(detectedFreq / ivtRound.targetFreq);
   var wrapped = Math.abs(semis - Math.round(semis / 12) * 12);
-  if (wrapped < (IV_SING_CENTS_TOL / 100)) {
-    if (ivtHoldStart === 0) { ivtHoldStart = nowT; return; }
+  ivtHoldStart = singHoldStart(ivtHoldStart, wrapped < (IV_SING_CENTS_TOL / 100), nowT);
+  if (ivtHoldStart && wrapped < (IV_SING_CENTS_TOL / 100)) {
     if (nowT - ivtHoldStart < IV_SING_HOLD_REQUIRED) return;   // must hold, not sweep
     ivtHoldStart = 0;
     ivtGotIt = true;
     ivtAnswered = true;
     ivtJudge(true, ivtRound.interval);
-  } else {
-    ivtHoldStart = 0;   // drifted out: reset
   }
 }
 
@@ -59680,14 +59877,12 @@ function ivtDrillCheckPitch(detectedFreq) {
   if (nowT < ivListenUntil) return;   // gate during our own playback
   var semis = 12 * Math.log2(detectedFreq / ivtDrillRound.targetFreq);
   var wrapped = Math.abs(semis - Math.round(semis / 12) * 12);
-  if (wrapped < (IV_SING_CENTS_TOL / 100)) {
-    if (ivtHoldStart === 0) { ivtHoldStart = nowT; return; }
+  ivtHoldStart = singHoldStart(ivtHoldStart, wrapped < (IV_SING_CENTS_TOL / 100), nowT);
+  if (ivtHoldStart && wrapped < (IV_SING_CENTS_TOL / 100)) {
     if (nowT - ivtHoldStart < IV_SING_HOLD_REQUIRED) return;
     ivtHoldStart = 0;
     ivtDrillAnswered = true;
     ivtDrillJudge(true, ivtDrillRound.interval);
-  } else {
-    ivtHoldStart = 0;
   }
 }
 
@@ -60856,13 +61051,27 @@ function ivSingMeterReset() {
   if (typeof ivSingHoldStart !== 'undefined') { ivSingHoldStart = 0; ivSingHoldMs = 0; }
   if (typeof ivtHoldStart !== 'undefined') ivtHoldStart = 0;
 }
+// When a held note began, or 0. A wobble out of the zone under 120 ms is forgiven; silence
+// is not, so two short blips never add up to one held note.
+let _shLast = 0, _shOut = 0;
+function singHoldStart(start, inZone, now) {
+  const gap = now - _shLast; _shLast = now;
+  if (gap > 250) { start = 0; _shOut = 0; }
+  if (inZone) { _shOut = 0; return start || now; }
+  if (!start) return 0;
+  if (!_shOut) _shOut = now;
+  if (now - _shOut > 120) { _shOut = 0; return 0; }
+  return start;
+}
 function ivCheckPitch(detectedFreq) {
   if (ivMode !== 'sing') return;   // mic grading only applies in Sing/Play mode
   if (!ivCurrentRound || ivGotIt || !detectedFreq) return;
   // Don't analyze while our own reference is still sounding (echo cancellation is off).
   var nowT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (nowT < ivListenUntil) return;
-  const cents = 1200 * Math.log2(detectedFreq / ivCurrentRound.targetFreq);
+  // Any octave counts, so the meter and the hints measure from the nearest one.
+  let cents = 1200 * Math.log2(detectedFreq / ivCurrentRound.targetFreq);
+  cents -= Math.round(cents / 1200) * 1200;
   const abs = Math.abs(cents);
   // Also accept the same pitch class in different octaves (within tolerance of target % 12)
   const semisFromTarget = 12 * Math.log2(detectedFreq / ivCurrentRound.targetFreq);
@@ -60870,12 +61079,13 @@ function ivCheckPitch(detectedFreq) {
   const wrappedCents = wrappedSemis * 100;
   const fb = document.getElementById('ivFeedback');
   const name = document.getElementById('ivTargetName');
+  ivSingHoldStart = singHoldStart(ivSingHoldStart, wrappedCents < IV_SING_CENTS_TOL, nowT);
+  if (!ivSingHoldStart) ivSingHoldMs = 0;
   ivSingMeterUpdate(cents, (ivSingHoldStart ? (nowT - ivSingHoldStart) : 0));
 
   if (wrappedCents < IV_SING_CENTS_TOL) {
     // On target: but require holding it briefly so sweeping through doesn't count.
-    if (ivSingHoldStart === 0) { ivSingHoldStart = nowT; ivSingHoldMs = 0; }
-    else ivSingHoldMs = nowT - ivSingHoldStart;
+    ivSingHoldMs = nowT - ivSingHoldStart;
 
     if (ivSingHoldMs < IV_SING_HOLD_REQUIRED) {
       ivFbText(t('iv_hold_it') || 'hold it…');
@@ -60891,7 +61101,7 @@ function ivCheckPitch(detectedFreq) {
     hapticCorrect(); playCueCorrect();
     checkStreakMilestone(ivStreak);
     ivStartCountdown();
-    ivFbText(t('iv_got_it') + (Math.abs(semisFromTarget) > 6 ? t('iv_octave_displaced') : 'perfect'));
+    ivFbText(t('iv_got_it') + (Math.abs(semisFromTarget) > 6 ? t('iv_octave_displaced') : t('iv_perfect')));
     fb.className = 'iv-feedback got';
     name.className = 'iv-hero-name got';
     ivUpdateStats();
@@ -60906,16 +61116,13 @@ function ivCheckPitch(detectedFreq) {
       bestStreak: Math.max(prev.bestStreak || 0, ivStreak),
       difficulty: ivDifficulty,
     });
-  } else if (abs < 80 || wrappedCents < 80) {
-    ivSingHoldStart = 0; ivSingHoldMs = 0;   // drifted out: reset the hold
-    ivFbText(`${cents > 0 ? 'a touch high' : 'a touch low'}, ${Math.round(abs)}¢ off`);
+  } else if (abs < 80) {
+    ivFbText(t(cents > 0 ? 'iv_touch_high' : 'iv_touch_low').replace('{n}', Math.round(abs)));
     fb.className = 'iv-feedback close';
   } else if (abs < 200) {
-    ivSingHoldStart = 0; ivSingHoldMs = 0;
-    ivFbText(`${cents > 0 ? 'too high' : 'too low'}, adjust`);
+    ivFbText(t(cents > 0 ? 'iv_too_high' : 'iv_too_low'));
     fb.className = 'iv-feedback off';
   } else {
-    ivSingHoldStart = 0; ivSingHoldMs = 0;
     ivFbText(t('iv_listening_dots'));
     fb.className = 'iv-feedback';
   }
@@ -65695,6 +65902,7 @@ function pitchHistStop() {
 // ─── STROBE METER ───────────────────────────────
 let strobeMode = false;
 let strobePhase = 0;
+let _strobeLastT = 0;
 try { strobeMode = localStorage.getItem('intonare_strobe') === '1'; } catch(e) {}
 
 // ── DEBUG: long-press LV badge to cycle through toast tiers ──────────────
@@ -66627,9 +66835,12 @@ function drawStrobe(cents, inTune, hasSignal) {
   const maxR = strobeActive ? Math.min(W * 0.62 - 8, H * 0.56 - 36) : Math.min(cx, cy);
   const R = maxR * 0.97;
 
-  // Phase drift: speed proportional to cents deviation
-  if (hasSignal) strobePhase += cents * 0.003;
-  else           strobePhase += 0.0015;
+  // Phase drift: speed proportional to cents deviation, by the clock. It used to add a
+  // fixed step per call, so the wheel turned at a different speed on every phone.
+  const nowT = performance.now();
+  const dtF = Math.min(6, Math.max(0, (nowT - (_strobeLastT || nowT)) / (1000 / 60)));
+  _strobeLastT = nowT;
+  strobePhase += (hasSignal ? cents * 0.003 : 0.0015) * dtF;
 
   // ── Color palette ──────────────────────────────────────────
   let r, g, b;
@@ -68661,6 +68872,9 @@ function scaleSetDroneMode(on) {
   scaleBuildToneBank();
 }
 function scaleToggleDrone() { scaleSetDroneMode(!scaleDroneMode); }
+// scaleStop() ends the scale run only. The held root and any latched degree ring
+// until drone mode itself is switched off, so leaving the module has to do that too.
+function scaleDroneOff() { scaleSetDroneMode(false); }
 
 /* ── octave ── */
 function scaleSetOct(delta) {
@@ -71937,6 +72151,7 @@ let tgEarlyLockAt = 4;         // clicks before LOCK IN unlocks (one measure)
 let tgCanLockEarly = false;    // true once enough beats have played to guess
 let tgDifficulty = 'normal';
 let tgStats = { streak: 0, rounds: 0, bestDelta: null };
+let tgRoundDiff = 'normal';      // level the current round was drawn from
 
 const TG_DIFFICULTIES = {
   easy:   { label: 'EASY',     labelIt: 'FACILE',   min: 60, max: 140, step: 5, lockFeel: false },
@@ -72144,11 +72359,16 @@ function tgUpdateDiffDisplay() {
   if (rangeEl) rangeEl.textContent = d.min + '\u2013' + d.max + ' bpm';
   const hudLeft = document.querySelector('.tg-hud-left');
   if (hudLeft) hudLeft.dataset.diff = tgDifficulty;
+  // Between rounds only: a round under way keeps the range it was drawn from.
+  if (tgPhase === 'idle' && !tgAnswered) { tgRoundDiff = tgDifficulty; tgSetRange(d.min, d.max); }
 }
 
 function tgResetUI() {
   tgPhase = 'idle';
   tgAnswered = false;
+  tgHint = null;
+  tgUpdateDiffDisplay();
+  tgSyncHint();
   tgLastGrade = null;
   tgSyncGuessLock();
   const pill = document.getElementById('tgPhasePill');
@@ -72185,7 +72405,7 @@ function tgSetGuess(v) {
     if (sl) sl.value = tgGuess;
     return;
   }
-  tgGuess = Math.max(40, Math.min(220, parseInt(v) || 100));
+  tgGuess = Math.max(tgRange.lo, Math.min(tgRange.hi, parseInt(v) || 100));
   const youEl = document.getElementById('tgRevealYou');
   if (youEl) youEl.textContent = tgGuess;
   const gb = document.getElementById('tgGuessBig');
@@ -72193,6 +72413,39 @@ function tgSetGuess(v) {
   document.getElementById('tgGuessSlider').value = tgGuess;
 }
 function tgAdjGuess(d) { tgSetGuess(tgGuess + d); }
+
+// The slider covers exactly what this round can be: the level's range, or the hint's.
+// It was fixed at 40 to 220, so a Hard round at 236 could not be answered.
+let tgRange = { lo: 50, hi: 180 };
+let tgHint = null;               // { lo, hi } once the hint is used this round
+function tgSetRange(lo, hi) {
+  tgRange = { lo: lo, hi: hi };
+  const sl = document.getElementById('tgGuessSlider');
+  if (sl) { sl.min = lo; sl.max = hi; }
+  tgSetGuess(tgGuess);
+}
+function tgSyncHint() {
+  const b = document.getElementById('tgHintBtn');
+  if (b) {
+    b.disabled = !!tgHint || tgAnswered || !(tgPhase === 'listening' || tgPhase === 'guessing' || tgPhase === 'replaying');
+    b.classList.toggle('on', !!tgHint);
+  }
+  const cap = document.getElementById('tgGuessCap');
+  if (cap) cap.textContent = tgHint ? t('tg_hint_cap').replace('{lo}', tgHint.lo).replace('{hi}', tgHint.hi) : t('tg_guess_cap');
+}
+// HINT says which half of the level's range the tempo is in, and nothing more. The two
+// halves are fixed. A window placed around the answer, even off center, leaks: it gets
+// pushed against the edge of the level, and a player can learn to read that.
+function tgUseHint() {
+  if (tgHint || tgAnswered || tgActualBpm === null) return;
+  const d = TG_DIFFICULTIES[tgRoundDiff] || TG_DIFFICULTIES[tgDifficulty];
+  const mid = Math.round((d.min + d.max) / 2);
+  // Exactly in the middle belongs to both halves, so toss a coin.
+  const low = tgActualBpm < mid || (tgActualBpm === mid && Math.random() < 0.5);
+  tgHint = low ? { lo: d.min, hi: mid } : { lo: mid, hi: d.max };
+  tgSetRange(tgHint.lo, tgHint.hi);
+  tgSyncHint();
+}
 
 function tgUpdateStatsUI() {
   const streakEl = document.getElementById('tgStreak');
@@ -72274,6 +72527,9 @@ function tgNewRound() {
   const d = TG_DIFFICULTIES[tgDifficulty];
   const steps = Math.floor((d.max - d.min) / d.step) + 1;
   tgActualBpm = d.min + d.step * Math.floor(Math.random() * steps);
+  tgRoundDiff = tgDifficulty;
+  tgHint = null;
+  tgSetRange(d.min, d.max);
 
   // INSANE takes over the feel: Click and Feel are locked and randomized each
   // round, so you can't read the tempo off the UI. Other tiers honor the
@@ -72296,6 +72552,7 @@ function tgNewRound() {
   tgUpdateSubdivHint();
 
   tgPhase = 'listening';
+  tgSyncHint();
   document.getElementById('tgPhasePill').textContent = t('tg_listening');
   document.getElementById('tgPhasePill').className = 'tg-phase-pill listening';
   // Back to the guess view for the new round (box stays in place)
@@ -72538,8 +72795,12 @@ function tgLockGuess() {
   else if (absDelta <= 10) { grade = t('tg_grade_good');    gradeClass = 'good';  tgStats.streak++; }
   else if (absDelta <= 20) { grade = t('tg_grade_close');   gradeClass = 'meh';   tgStats.streak = 0; }
   else                     { grade = t('tg_grade_off');     gradeClass = 'bad';   tgStats.streak = 0; }
+  // With the hint, a hit keeps the streak where it was. A miss still ends it.
+  const hinted = !!tgHint;
+  if (hinted && tgStats.streak > prevStreak) tgStats.streak = prevStreak;
+  tgSyncHint();
   progLogAnswer('tempoguess', gradeClass === 'great' || gradeClass === 'good', null, true);
-  checkStreakMilestone(tgStats.streak);
+  if (!hinted) checkStreakMilestone(tgStats.streak);
 
   // Phase pill
   const pill = document.getElementById('tgPhasePill');
@@ -72572,7 +72833,7 @@ function tgLockGuess() {
 
   // Stats + XP
   tgStats.rounds++;
-  if (tgStats.bestDelta === null || absDelta < tgStats.bestDelta) tgStats.bestDelta = absDelta;
+  if (!hinted && (tgStats.bestDelta === null || absDelta < tgStats.bestDelta)) tgStats.bestDelta = absDelta;
   tgUpdateHud(prevStreak);
   // Was 25 / 15 / 8 / 3 / 1: the largest single grant in the app for a ten
   // second listen, about 150 a minute on a good ear.
@@ -72581,7 +72842,8 @@ function tgLockGuess() {
   // Same as Tempo Lock: keep the stored best, count rounds across launches.
   var _tgPrev = progGet('tempoguess');
   progUpdate('tempoguess', {
-    bestDelta: (typeof _tgPrev.bestDelta === 'number') ? Math.min(_tgPrev.bestDelta, tgStats.bestDelta) : tgStats.bestDelta,
+    bestDelta: (typeof _tgPrev.bestDelta === 'number' && tgStats.bestDelta !== null) ? Math.min(_tgPrev.bestDelta, tgStats.bestDelta)
+             : (tgStats.bestDelta !== null ? tgStats.bestDelta : _tgPrev.bestDelta),
     streak: tgStats.streak,
     rounds: (_tgPrev.rounds || 0) + 1,
   });
@@ -83613,9 +83875,9 @@ function ssNext() {
   ssRenderCurrent();
   ssResetNeedle();
 
-  const label = ssPlayMode === 'single' ? 'listen, then sing the note'
-              : ssPlayMode === 'arpeggio' ? 'listen, then sing each note in order'
-              : 'listen, then sing the phrase';
+  const label = ssPlayMode === 'single' ? t('ss_listen_single')
+              : ssPlayMode === 'arpeggio' ? t('ss_listen_arp')
+              : t('ss_listen_phrase');
   ssFbText(label);
   document.getElementById('ssFeedback').className = 'iv-feedback';
   document.getElementById('ssHoldBar').style.width = '0%';
@@ -83824,11 +84086,15 @@ function ssCheckPitch(freq) {
 
   const rawCents = 1200 * Math.log2(freq / ssRound.freq);
   // PitchEngine already smooths Hz; keep a light cents EMA so the arc is not raw.
-  ssSmoothCents = (ssSmoothCents === 0) ? rawCents : (ssSmoothCents * 0.45 + rawCents * 0.55);
+  // Smoothed by time, not by reading, so every phone feels the same.
+  const now   = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  // A dropout does not count as holding the note.
+  if (_ssPitchLastT && now - _ssPitchLastT > 150 && ssLastHitTime) ssLastHitTime += now - _ssPitchLastT;
+  const dt    = _ssPitchLastT ? Math.min(80, Math.max(8, now - _ssPitchLastT)) : 16;
+  const _keep = Math.pow(0.45, dt / 46);
+  ssSmoothCents = (ssSmoothCents === 0) ? rawCents : (ssSmoothCents * _keep + rawCents * (1 - _keep));
   const cents = ssSmoothCents;
   const abs   = Math.abs(cents);
-  const now   = (typeof performance !== 'undefined') ? performance.now() : Date.now();
-  const dt    = _ssPitchLastT ? Math.min(80, Math.max(8, now - _ssPitchLastT)) : 16;
   _ssPitchLastT = now;
   const hold  = ssTune.hold, zone = ssTune.zone, grace = ssTune.grace;
   const hb    = document.getElementById('ssHoldBar');
@@ -83970,7 +84236,7 @@ let rtHomeMidi = null, rtHomeFreq = null, rtHomeName = '';
 let rtResults = [], rtReplayLeft = 1;
 let rtAnimId = null, rtTimers = [];
 let rtSmooth = 0, rtHoldAcc = 0, rtLastT = 0;
-let rtRecallSamples = [];
+let rtRecallSamples = [], rtRecallAt = 0;
 let rtLegsCache = null;
 
 function rtSetTimer(fn, ms){ const id = setTimeout(fn, ms); rtTimers.push(id); return id; }
@@ -84363,7 +84629,12 @@ function rtOnPitch(freq){
   if (!freq || !rtHomeFreq) return;
   if (rtPlayingRef) return;   // that is our own speaker, not the singer
   if (rtPhase==='home') rtHomeCheck(freq);
-  else if (rtPhase==='recall') { rtRecallSamples.push(freq); rtVoiceHeard(freq); }
+  else if (rtPhase==='recall') {
+    // One sample every 46 ms: the scoop filter compares neighbors and needs even steps.
+    const _n = performance.now();
+    if (_n >= rtRecallAt) { rtRecallAt = (_n - rtRecallAt > 100 ? _n : rtRecallAt) + 46; rtRecallSamples.push(freq); }
+    rtVoiceHeard(freq);
+  }
 }
 
 // NO NEEDLE. A first version put a dot on a line, positioned by cents error, and
@@ -84386,10 +84657,14 @@ function rtVoiceHeard(freq){
 let rtLastHeardT = 0;
 function rtHomeCheck(freq){
   // smooth + hold-to-lock inside the zone for the hold time
-  rtSmooth = rtSmooth ? rtSmooth*0.72 + freq*0.28 : freq;
-  const cents = 1200 * Math.log2(rtSmooth / rtHomeFreq);
+  // A breath is a gap, not singing: it adds no time, and the next note starts fresh.
   const now = performance.now();
-  const dt = rtLastT ? now-rtLastT : 16; rtLastT = now;
+  const gap = rtLastT ? now-rtLastT : 16; rtLastT = now;
+  const dt = gap > 250 ? 16 : gap;
+  if (gap > 250) rtSmooth = 0;
+  const keep = Math.pow(0.72, dt / 46);          // by time, so every phone feels the same
+  rtSmooth = rtSmooth ? rtSmooth*keep + freq*(1-keep) : freq;
+  const cents = 1200 * Math.log2(rtSmooth / rtHomeFreq);
   // Decay was dt*1.5: you LOST progress 1.5x faster than you gained it, so a single
   // natural wobble could wipe out a second of good singing. No human ear grades that
   // way: it hears "mostly on pitch, with a wobble" and calls it fine. A voice is not a
@@ -92218,7 +92493,7 @@ const STRINGS = {
     scale_vs:'VS ', mq_grp_general:'GENERAL', mq_no_packs:'No packs selected', mq_all_packs_selected:'All {n} packs selected', mq_n_of_packs:'{n} of {total} packs', mq_select_all:'SELECT ALL', mq_online_only:'ONLINE ONLY', mq_offline:'OFFLINE', mq_share_correct:'correct', mq_grp_instrument:'INSTRUMENT', mq_grp_decades:'DECADES', mq_grp_online:'ONLINE',
     mq_all_packs:'ALL PACKS', mq_packs_unit:'packs', mq_all_packs_name:'ALL PACKS', mq_all_packs_desc:'Questions drawn from every pack you have.', mq_start_survival:'START SURVIVAL \u2192', mq_start:'START \u2192', mq_quit:'QUIT', mq_back:'BACK', mq_resume:'RESUME \u2192', mq_timer:'Timer', mq_timer_off:'OFF', mq_review_misses:'REVIEW MISSES \u2192', mq_share_result:'SHARE RESULT', mq_play_arrow:'PLAY \u2192', mq_one_attempt:'10 questions \u00b7 one attempt', mq_lives_endless:'3 LIVES \u00b7 ENDLESS', mq_building:'Building your quiz',
     mq_survival_sub:'pick a pack, or take everything below',
-    mq_survival_card_sub:'3 lives, endless',
+    mq_survival_card_sub:'3 lives, up to 50 questions',
     mq_no_questions:'Not enough questions in this category right now. Try another one.',
     mq_too_fast:'Too many requests. Wait a few seconds and try again.',
     back_exit:'PRESS BACK AGAIN TO EXIT',
@@ -92721,7 +92996,9 @@ const STRINGS = {
     iv_turn_on_mic:'turn on the mic, then start a round',
     iv_listen_sing:'listen, then sing the target interval',
     iv_got_it:'★ GOT IT! ', iv_listening_dots:'listening…',
-    iv_octave_displaced:'(octave displaced)',
+    iv_octave_displaced:'(octave displaced)', iv_perfect:'perfect',
+    iv_touch_high:'a touch high, {n}¢ off', iv_touch_low:'a touch low, {n}¢ off', iv_too_high:'too high, come down', iv_too_low:'too low, come up',
+    ss_listen_single:'listen, then sing the note', ss_listen_arp:'listen, then sing each note in order', ss_listen_phrase:'listen, then sing the phrase',
     // Transposer
     tp_chords_here:'transposed chords appear here',
     tp_tab_key:'KEY CHART', tp_tab_chord:'CHORD TRANSPOSER',
@@ -93283,7 +93560,7 @@ const STRINGS = {
     // Tempo Lock
     // Tempo Guess
     tg_click:'Click', tg_feel:'Feel',
-    tg_subdiv:'Subdivision', tg_groove:'Groove', tg_guess_cap:'your guess · bpm',
+    tg_subdiv:'Subdivision', tg_groove:'Groove', tg_hint:'HINT', tg_hint_cap:'between {lo} and {hi} bpm', tg_guess_cap:'your guess · bpm',
     tg_you_short:'you', tg_per_feel:'set by feel',
     tl_pattern:'Pattern', tl_meter:'Meter',
     tl_bpm_cap:'target · bpm', tl_beats_bar:'beats/bar ▾', tl_no_taps:'no taps', tl_new:'↯ NEW',
@@ -93425,7 +93702,7 @@ const STRINGS = {
     scale_vs:'VS ', mq_grp_general:'GENERALE', mq_no_packs:'Nessun pacchetto scelto', mq_all_packs_selected:'Tutti i {n} pacchetti scelti', mq_n_of_packs:'{n} di {total} pacchetti', mq_select_all:'SELEZIONA TUTTO', mq_online_only:'SOLO ONLINE', mq_offline:'NON IN LINEA', mq_share_correct:'corrette', mq_grp_instrument:'STRUMENTO', mq_grp_decades:'DECENNI', mq_grp_online:'ONLINE',
     mq_all_packs:'TUTTE LE RACCOLTE', mq_packs_unit:'raccolte', mq_all_packs_name:'TUTTE LE RACCOLTE', mq_all_packs_desc:'Domande prese da ogni raccolta che hai.', mq_start_survival:'INIZIA SOPRAVVIVENZA \u2192', mq_start:'INIZIA \u2192', mq_quit:'ESCI', mq_back:'INDIETRO', mq_resume:'RIPRENDI \u2192', mq_timer:'Timer', mq_timer_off:'SPENTO', mq_review_misses:'RIVEDI GLI ERRORI \u2192', mq_share_result:'CONDIVIDI IL RISULTATO', mq_play_arrow:'GIOCA \u2192', mq_one_attempt:'10 domande \u00b7 un solo tentativo', mq_lives_endless:'3 VITE \u00b7 SENZA FINE', mq_building:'Sto preparando il quiz',
     mq_survival_sub:'scegli un pacchetto, o prendi tutto qui sotto',
-    mq_survival_card_sub:'3 vite, senza fine',
+    mq_survival_card_sub:'3 vite, fino a 50 domande',
     mq_no_questions:'Non ci sono abbastanza domande in questa categoria al momento. Provane un\u2019altra.',
     mq_too_fast:'Troppe richieste. Aspetta qualche secondo e riprova.',
     back_exit:'PREMI DI NUOVO PER USCIRE',
@@ -93930,8 +94207,10 @@ const STRINGS = {
     ex_ready:'PRONTO',
     iv_turn_on_mic:'attiva il mic, poi avvia un turno',
     iv_listen_sing:'ascolta, poi canta o suona il bersaglio',
-    iv_got_it:'★ CE LA FAI! ', iv_listening_dots:'in ascolto…',
-    iv_octave_displaced:'(ottava spostata)',
+    iv_got_it:'★ CENTRATO! ', iv_listening_dots:'in ascolto…',
+    iv_octave_displaced:'(ottava spostata)', iv_perfect:'perfetto',
+    iv_touch_high:'un po\' alto, {n}¢ in più', iv_touch_low:'un po\' basso, {n}¢ in meno', iv_too_high:'troppo alto, scendi', iv_too_low:'troppo basso, sali',
+    ss_listen_single:'ascolta, poi canta la nota', ss_listen_arp:'ascolta, poi canta ogni nota in ordine', ss_listen_phrase:'ascolta, poi canta la frase',
     // Transposer
     tp_chords_here:'gli accordi trasposti appaiono qui',
     tp_tab_key:'TONALITÀ', tp_tab_chord:'TRASPOSITORE ACCORDI',
@@ -94142,7 +94421,7 @@ const STRINGS = {
     ss_mode: { title: "Modalità di Esercizio", body: "Cambia come viene valutato e mostrato un turno, dal riprodurre una singola nota tenuta al lavorare su una breve sequenza. Comincia dalla nota singola per costruire precisione, poi sali di livello quando sei costante." },
     interval: { title: "Allenamento Intervalli", body: "Senti due note (o un accordo) e riconosci l’<strong>intervallo</strong> fra loro: la distanza musicale, come una terza maggiore o una quinta giusta. Tocca la tua risposta; l’app ti dice se hai ragione e riascolti quante volte vuoi. Usa il <strong>Gruppo di Intervalli</strong> qui sotto per scegliere quali compaiono: comincia con pochi e allarga man mano che l’orecchio si affina." },
     tempo: { title: "Tempo Lock", body: "Il metronomo suona per qualche battuta, poi diventa <strong>silenzioso</strong>, e il tuo compito è continuare a battere a tempo attraverso il silenzio. L’app misura di quanti millisecondi sei andato alla deriva e tiene il conto della tua serie. Allena l’orologio interno, quello che tiene insieme una band quando nessuno sta contando. Attiva <strong>CASUALE</strong> per avere un tempo a sorpresa a ogni turno." },
-    tempoguess: { title: "Indovina il Tempo", body: "Parte un tempo e tu <strong>dici i BPM a orecchio</strong>: trascina il cursore fino alla tua stima e conferma. L’app valuta quanto ci sei andato vicino. Costruisce la capacità di riconoscere il tempo in termini assoluti, utile per attaccare un brano o per impostare un click senza riferimenti." },
+    tempoguess: { title: "Indovina il Tempo", body: "Parte un tempo e tu <strong>dici i BPM a orecchio</strong>: trascina il cursore fino alla tua stima e conferma. L’app valuta quanto ci sei andato vicino, e <strong>AIUTO</strong> dimezza l’intervallo se sei in difficoltà, ma quel round non aumenta la serie. Costruisce la capacità di riconoscere il tempo in termini assoluti, utile per attaccare un brano o per impostare un click senza riferimenti." },
     poly: { title: "Poliritmo", body: "Due ritmi suonano insieme, come 3 contro 2 o 4 contro 3, e tu impari a <strong>sentire entrambi gli strati</strong> nello stesso momento. I due anelli mostrano i due strati: quello esterno è un ritmo, quello interno l’altro, con i punti a segnare dove cade ogni pulsazione.<br><br><strong>ASCOLTA</strong> suona il poliritmo così puoi sentire e vedere come gli strati si incastrano.<br><br><strong>ESERCIZIO</strong> è dove batti anche tu. Scegli quale strato battere: <em>BATTI A</em> (esterno), <em>BATTI B</em> (interno), <em>BATTI ENTRAMBI</em> (la combinazione)." },
     chordle: { title: "Chordle", body: "Un gioco in stile Wordle sulle <strong>progressioni di accordi</strong>. Parte una progressione nascosta e tu indovini gli accordi una casella alla volta. Dopo ogni tentativo i colori ti dicono quali accordi sono giusti, quali ci sono ma nel posto sbagliato, e quali non fanno parte della progressione. Usa <strong>ARP</strong> per sentire gli accordi spezzati in note singole, il controllo di velocità per rallentare, e ⚙ per regolare la difficoltà." },
     diadle: { title: "Diadle", body: "Un gioco in stile Wordle sul <strong>dettato melodico</strong>. Una breve melodia suona sopra una tonica e tu indovini una nota alla volta. Dopo ogni tentativo i colori ti dicono quali note sono giuste, quali ci sono ma nel posto sbagliato, e per quali il grado è giusto ma l’alterazione no. Riascolta quante volte vuoi, e imposta velocità e difficoltà dai comandi in alto." },
@@ -94566,7 +94845,7 @@ const STRINGS = {
     // Tempo Lock
     // Tempo Guess
     tg_click:'Click', tg_feel:'Feel',
-    tg_subdiv:'Suddivisione', tg_groove:'Groove', tg_guess_cap:'la tua stima · bpm',
+    tg_subdiv:'Suddivisione', tg_groove:'Groove', tg_hint:'AIUTO', tg_hint_cap:'tra {lo} e {hi} bpm', tg_guess_cap:'la tua stima · bpm',
     tg_you_short:'tu', tg_per_feel:'dal feel',
     tl_pattern:'Schema', tl_meter:'Metro',
     tl_bpm_cap:'obiettivo · bpm', tl_beats_bar:'battiti/bat ▾', tl_no_taps:'nessun tocco', tl_new:'↯ NUOVO',
@@ -96388,9 +96667,13 @@ function updateSimpleFace(freq, instrument) {
     cents    = (smoothedCents == null) ? ni.cents : smoothedCents;
   }
 
-  _sfCents = (_sfCents == null) ? cents : _sfCents * 0.82 + cents * 0.18;
+  // Start fresh on a new string, or the ring sweeps in from the last string's reading.
+  if (PitchEngine.snapped) _sfCents = null;
+  _sfCents = (_sfCents == null) ? cents : _sfCents + (cents - _sfCents) * _rateAlpha(0.18);
   const c = _sfCents;
-  const inTune = Math.abs(c) <= SF_IN_TUNE;
+  // Getting in takes 5 cents, falling out takes 7, so a string sitting on the line does
+  // not flip between HOLD IT and TOO LOW.
+  const inTune = Math.abs(c) <= SF_IN_TUNE + (face.classList.contains('sf-in-tune') ? 2 : 0);
 
   let holdFrac = 0;
   if (idx >= 0) {
@@ -101033,6 +101316,7 @@ let vrUserGender = null; // runtime cache, synced from progState on module entry
 let vrLocks = { lowComf:null, highComf:null, tessCenter:null, extLow:null, extHigh:null };
 let vrStepLocked  = { low:false, high:false, extlow:false, exthigh:false };
 let vrStabBuf     = [];
+let vrLastFeedT   = 0;   // when the next reading is due
 let vrStabNudge   = null;   // active stall hint: 'steady' | 'louder' | 'tone' | null
 let vrStabStallStart = 0;   // perf.now() when progress last stalled below lock
 let vrStabLastNoteMs = 0;   // perf.now() of the last detected pitched frame
@@ -101170,6 +101454,11 @@ var vrLastFeedNote = null;
 function vrFeedPitch(freq, rms) {
   if (!vrDetectFrame && !vrDetectTarget) return;
   if (!isListening) { vrHandleNoMic(); return; }
+  // Everything below counts readings (30 = about 1.4 s), so take them at a fixed pace
+  // however often the phone delivers sound.
+  var _vn = performance.now();
+  if (_vn < vrLastFeedT) return;
+  vrLastFeedT = (_vn - vrLastFeedT > 100 ? _vn : vrLastFeedT) + 46;
   var note = (freq > 0) ? vrFreqToMidi(freq) : null;
   vrLastFeedNote = note;
 
@@ -127171,7 +127460,7 @@ function stopAllAudio() {
 
   const fns = [
     // tools
-    'dbStop','chordStop','progStop','droneStop','scaleStop','cofStopScale',
+    'dbStop','chordStop','progStop','droneStop','scaleStop','scaleDroneOff','cofStopScale',
     'chordScaleStopAllAudio','thmnStop','rcStop','rctStop','ivrStop',
     'gccStop','gssStop','pssStop','pccStop','trpStop',
     // exercises
@@ -127216,6 +127505,25 @@ function mqAmbResumeAfterBackground() {
   } catch (e) {}
 }
 
+// iPhone: with the web audio session set to 'playback' (which is what beats the silent
+// switch) and an audio engine left open, iOS treats Intonare as a music player and can
+// leave a media card up after you go home. Give both back on the way out and take them
+// again on return. Nothing plays in the background, so nothing is lost.
+function _iosLetGoOfAudio() {
+  try {
+    if (!window.Capacitor || !window.Capacitor.getPlatform || window.Capacitor.getPlatform() !== 'ios') return;
+    if (navigator.audioSession) navigator.audioSession.type = 'auto';
+    if (_sharedAudio && _sharedAudio.state === 'running') _sharedAudio.suspend().catch(() => {});
+  } catch (e) {}
+}
+function _iosTakeAudioBack() {
+  try {
+    if (!window.Capacitor || !window.Capacitor.getPlatform || window.Capacitor.getPlatform() !== 'ios') return;
+    if (_sharedAudio && _sharedAudio.state !== 'running') _sharedAudio.resume().catch(() => {});
+    _iosSyncAudioMode('back on screen');
+  } catch (e) {}
+}
+
 // Background/foreground pause
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -127223,11 +127531,13 @@ document.addEventListener('visibilitychange', () => {
     mqAmbNoteBackground();
     stopAllAudio();
     micPauseForBackground();
+    _iosLetGoOfAudio();
   } else {
     // Resume any suspended audio contexts so the first sound event isn't dropped
     if (typeof _sharedAudio !== 'undefined' && _sharedAudio && _sharedAudio.state === 'suspended') {
       _sharedAudio.resume().catch(() => {});
     }
+    _iosTakeAudioBack();
     // Re-entering: if we were in a module, resume
     if (typeof currentTool !== 'undefined' && currentTool) sesEnter();
     else if (typeof currentExercise !== 'undefined' && currentExercise) sesEnter();
@@ -127256,6 +127566,7 @@ function intonareAudioBecomingNoisy() {
 try {
   if (window.Capacitor?.Plugins?.App) {
     window.Capacitor.Plugins.App.addListener('appStateChange', ({ isActive }) => {
+      _appInactive = !isActive;
       if (!isActive) {
         if (_sesActive) sesLeave();
         // Only record when music is still live: visibilitychange may have run
@@ -127263,11 +127574,13 @@ try {
         if (_mqAmb.on) mqAmbNoteBackground();
         stopAllAudio();
         micPauseForBackground();
+        _iosLetGoOfAudio();
       }
       else {
         // Re-hide the status bar: coming back from background (or a permission
         // dialog) often leaves it showing again.
         if (typeof window._enforceImmersive === 'function') window._enforceImmersive();
+        _iosTakeAudioBack();
         // Resume any suspended audio contexts so the first sound event isn't dropped
         if (typeof _sharedAudio !== 'undefined' && _sharedAudio && _sharedAudio.state === 'suspended') {
           _sharedAudio.resume().catch(() => {});
@@ -133255,7 +133568,7 @@ if (/^(https?|capacitor):/.test(location.protocol)) { const s = document.createE
               <div class="mq-card-icon" style="color:var(--sharp)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="m12.5 17-.5-1-.5 1h1z" /> <path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z" /> <circle cx="15" cy="12" r="1" /> <circle cx="9" cy="12" r="1" /></svg></div>
               <div class="mq-card-info">
                 <div class="mq-card-name" data-i18n="mq_survival">SURVIVAL</div>
-                <div class="mq-card-desc" data-i18n="mq_survival_card_sub">3 lives, endless</div>
+                <div class="mq-card-desc" data-i18n="mq_survival_card_sub">3 lives, up to 50 questions</div>
               </div>
               <div class="mq-card-arrow">›</div>
             </div>
@@ -133684,20 +133997,20 @@ theory_fundamentals: {
     {q:"How is 9/8 usually felt?", q_it:"Come si percepisce di solito il 9/8?", opts:["Three beats of three", "Two beats of three plus three singles", "Nine strong beats", "Four beats of two plus one"], opts_it:["Tre movimenti da tre", "Due movimenti da tre più tre singoli", "Nove movimenti forti", "Quattro movimenti da due più uno"], ans:0, d:3, fact:"There are three main beats, each divided into three.", fact_it:"Ci sono tre movimenti principali, ognuno diviso in tre.", sub:'rhythm', lv:5},
     {q:"What makes 6/8 a compound meter?", q_it:"Che cosa rende il 6/8 un tempo composto?", opts:["Each beat splits into three", "Each beat splits into two", "It has six strong beats", "It changes tempo halfway"], opts_it:["Ogni movimento si divide in tre", "Ogni movimento si divide in due", "Ha sei movimenti forti", "Cambia velocità a metà"], ans:0, d:2, fact:"Many jigs use it, and the groups of three give them a rolling motion.", fact_it:"Molte gighe lo usano, e i gruppi di tre danno un andamento cullante.", sub:'rhythm', lv:5},
     {q:"How many bars are in a standard blues?", q_it:"Quante battute ha un blues standard?", opts:["Twelve", "Eight", "Sixteen", "Twenty-four"], opts_it:["Dodici", "Otto", "Sedici", "Ventiquattro"], ans:0, d:1, fact:"It usually uses just the I, IV and V chords.", fact_it:"Di solito usa solo gli accordi di I, IV e V grado.", sub:'chords', lv:4},
-    {q:"What is it called when you change a song to a different key?", q_it:"Come si dice quando si cambia la tonalità di una canzone?", opts:["Transposing", "Modulating", "Inverting", "Harmonizing"], opts_it:["Trasportare", "Modulare", "Rivoltare", "Armonizzare"], ans:0, d:2, fact:"Guitarists often do it with a capo, which raises every string without changing the chord shapes.", fact_it:"I chitarristi lo fanno spesso con il capotasto mobile, che alza tutte le corde senza cambiare le posizioni degli accordi.", sub:'scales', lv:5},
+    {q:"What is it called when you change a song to a different key?", q_it:"Come si dice quando si cambia la tonalità di una canzone?", opts:["Transposing", "Resolving", "Inverting", "Harmonizing"], opts_it:["Trasportare", "Risolvere", "Rivoltare", "Armonizzare"], ans:0, d:2, fact:"Guitarists often do it with a capo, which raises every string without changing the chord shapes.", fact_it:"I chitarristi lo fanno spesso con il capotasto mobile, che alza tutte le corde senza cambiare le posizioni degli accordi.", sub:'scales', lv:5},
     {q:"Which mode do you get on the white keys from D to D?", q_it:"Quale modo si ottiene sui tasti bianchi da Re a Re?", opts:["Dorian", "Mixolydian", "Phrygian", "Ionian"], opts_it:["Dorico", "Misolidio", "Frigio", "Ionico"], ans:0, d:3, fact:"Same notes as C major, but D is now the root.", fact_it:"Le note sono quelle di Do maggiore, ma ora la fondamentale è Re.", sub:'scales', lv:4},
     {q:"Which mode do you get on the white keys from G to G?", q_it:"Quale modo si ottiene sui tasti bianchi da Sol a Sol?", opts:["Mixolydian", "Phrygian", "Lydian", "Dorian"], opts_it:["Misolidio", "Frigio", "Lidio", "Dorico"], ans:0, d:3, fact:"Same notes as C major, but G is now the root.", fact_it:"Le note sono quelle di Do maggiore, ma ora la fondamentale è Sol.", sub:'scales', lv:4},
-    {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Aeolian", "Locrian", "Mixolydian", "Lydian"], opts_it:["Eolio", "Locrio", "Misolidio", "Lidio"], ans:0, d:3, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}], [{"l": "A", "o": 5}]], "v2": 1}, fact:"It is the natural minor scale, used in songs like House of the Rising Sun by The Animals and I Want You (She's So Heavy) by The Beatles.", fact_it:"È la scala minore naturale, usata in canzoni come House of the Rising Sun degli Animals e I Want You (She's So Heavy) dei Beatles.", sub:'scales', lv:4},
+    {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Aeolian", "Locrian", "Mixolydian", "Lydian"], opts_it:["Eolio", "Locrio", "Misolidio", "Lidio"], ans:0, d:3, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}], [{"l": "A", "o": 5}]], "v2": 1}, fact:"It is the natural minor scale, used in songs like Ain't No Sunshine by Bill Withers and All Along the Watchtower by Bob Dylan.", fact_it:"È la scala minore naturale, usata in canzoni come Ain't No Sunshine di Bill Withers e All Along the Watchtower di Bob Dylan.", sub:'scales', lv:4},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Dorian", "Mixolydian", "Aeolian", "Locrian"], opts_it:["Dorico", "Misolidio", "Eolio", "Locrio"], ans:0, d:3, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}]], "keySig": {"n": 1, "type": "b"}, "v2": 1}, fact:"It sounds like natural minor with a raised sixth, used in songs like Scarborough Fair by Simon and Garfunkel and So What by Miles Davis.", fact_it:"Suona come il minore naturale con la sesta alzata, usato in canzoni come Scarborough Fair di Simon and Garfunkel e So What di Miles Davis.", sub:'scales', lv:5},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Ionian", "Aeolian", "Locrian", "Lydian"], opts_it:["Ionico", "Eolio", "Locrio", "Lidio"], ans:0, d:3, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}], [{"l": "A", "o": 5}], [{"l": "B", "o": 5}]], "keySig": {"n": 2, "type": "b"}, "v2": 1}, fact:"It is the major scale, heard in many songs like Here Comes the Sun by The Beatles and Come On Eileen by Dexys Midnight Runners.", fact_it:"È la scala maggiore, che si sente in molte canzoni come Here Comes the Sun dei Beatles e Come On Eileen dei Dexys Midnight Runners.", sub:'scales', lv:2},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Mixolydian", "Locrian", "Aeolian", "Lydian"], opts_it:["Misolidio", "Locrio", "Eolio", "Lidio"], ans:0, d:3, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}]], "v2": 1}, fact:"It sounds like major with a lowered seventh, used by songs like Norwegian Wood by The Beatles and Uptight by Stevie Wonder.", fact_it:"Suona come il maggiore con la settima abbassata, usato in canzoni come Norwegian Wood dei Beatles e Uptight di Stevie Wonder.", sub:'scales', lv:5},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Fermata", "Short caesura", "Breath mark", "Coda"], opts_it:["Corona", "Cesura breve", "Respiro", "Coda"], ans:0, d:2, vis:{"t": "sym", "d": "M302 221C515 221 558 63 568 25C569 22 569 19 570 18C577 4 581 -3 591 -3C600 -3 605 1 605 11C605 14 605 17 604 21C542 327 333 329 304 329C272 329 65 327 4 21C3 17 3 13 3 10C3 0 8 -3 16 -3C25 -3 30 4 36 18C37 19 38 23 39 27C51 68 96 221 302 221ZM358 52C358 81 333 106 303 106C274 106 249 81 249 52C249 22 274 -3 303 -3C333 -3 358 22 358 52Z", "b": [3, -3, 605, 329]}, fact:"Hold beyond the written value; the length is the performer's call.", fact_it:"Tieni oltre il valore scritto; la durata la decide chi suona.", sub:'notation', lv:3},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Accent", "Marcato", "Tenuto", "Staccato"], opts_it:["Accento", "Marcato", "Tenuto", "Staccato"], ans:0, d:2, vis:{"t": "sym", "ctx": "note", "d": "M326 105C339 108 339 115 339 123C339 131 339 137 326 141L26 243C22 244 18 245 17 245C8 245 5 239 2 231C1 227 0 224 0 221C0 216 3 211 14 207C14 207 230 134 240 130C245 129 247 126 247 123C247 120 245 118 239 116C228 113 14 40 14 40C3 35 0 30 0 25C0 22 1 19 2 16C5 9 9 1 16 1C17 1 19 1 20 2Z", "b": [0, 1, 339, 245]}, fact:"Attack the note harder than those around it.", fact_it:"Attacca la nota più forte di quelle intorno.", sub:'notation', lv:3},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Staccato", "Tenuto", "Accent", "Staccatissimo"], opts_it:["Staccato", "Tenuto", "Accento", "Staccatissimo"], ans:0, d:2, vis:{"t": "sym", "ctx": "note", "d": "M84 42C84 65 65 84 42 84C19 84 0 65 0 42C0 19 19 0 42 0C65 0 84 19 84 42Z", "b": [0, 0, 84, 84]}, fact:"Shorten the note, leaving a gap before the next; how short depends on context.", fact_it:"Accorcia la nota, lasciando uno stacco prima della successiva; quanto corta dipende dal contesto.", sub:'notation', lv:3},
-    {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Sharp", "Flat", "Natural", "Double sharp"], opts_it:["Diesis", "Bemolle", "Bequadro", "Doppio diesis"], ans:0, d:1, vis:{"t": "sym", "d": "M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 8 26C9 26 11 27 12 27C12 27 27 33 34 37C35 37 36 38 37 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 8 -209C9 -209 11 -208 12 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C152 -151 154 -150 155 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z", "b": [0, -348, 249, 350]}, fact:"Raise the note a semitone for the rest of the bar.", fact_it:"Alza la nota di un semitono fino alla fine della battuta.", sub:'notation', lv:4},
+    {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Sharp", "Flat", "Natural", "Double sharp"], opts_it:["Diesis", "Bemolle", "Bequadro", "Doppio diesis"], ans:0, d:1, vis:{"t": "sym", "d": "M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 8 26C9 26 11 27 12 27C12 27 27 33 34 37C35 37 36 38 37 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 8 -209C9 -209 11 -208 12 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C152 -151 154 -150 155 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z", "b": [0, -348, 249, 350]}, fact:"Raise the note a half step for the rest of the bar.", fact_it:"Alza la nota di un semitono fino alla fine della battuta.", sub:'notation', lv:4},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Natural", "Sharp", "Flat", "Double flat"], opts_it:["Bequadro", "Diesis", "Bemolle", "Doppio bemolle"], ans:0, d:1, vis:{"t": "sym", "d": "M141 181C139 181 138 180 137 180C137 180 73 157 47 157C41 157 37 158 37 162V329C37 336 31 341 25 341H12C5 341 0 336 0 329V-186C0 -192 3 -195 8 -195C9 -195 11 -194 12 -194C12 -194 14 -194 15 -193C29 -187 85 -163 114 -163C124 -163 131 -166 131 -174V-323C131 -330 136 -335 143 -335H156C162 -335 168 -330 168 -323V179C168 184 164 187 160 187C159 187 157 187 156 186ZM37 39C37 53 98 79 122 79C128 79 131 78 131 74V-29C131 -47 74 -70 49 -70C42 -70 37 -68 37 -64Z", "b": [0, -335, 168, 341]}, fact:"Cancel a sharp or flat and play the unaltered note.", fact_it:"Annulla un diesis o un bemolle e riporta la nota naturale.", sub:'notation', lv:4},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Treble clef", "Bass clef", "C clef", "Percussion clef"], opts_it:["Chiave di violino", "Chiave di basso", "Chiave di Do", "Chiave di percussione"], ans:0, d:1, vis:{"t": "sym", "d": "M376 415C374 427 376 428 382 434C398 449 419 470 438 491C522 583 572 702 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C233 498 164 437 112 373C43 287 0 194 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 792 497 728 419 650C403 634 379 611 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z", "b": [0, -658, 671, 1098]}, fact:"Curls around the G above middle C; used by higher instruments and the right hand at the piano.", fact_it:"Si avvolge intorno al Sol sopra il Do centrale; la usano gli strumenti acuti e la mano destra al pianoforte.", sub:'notation', lv:4},
-    {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Bass clef", "Treble clef", "C clef", "Percussion clef"], opts_it:["Chiave di basso", "Chiave di violino", "Chiave di Do", "Chiave di percussione"], ans:0, d:1, vis:{"t": "sym", "d": "M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -140 359 -260 297 -356C237 -449 134 -534 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C158 -565 286 -489 392 -375C479 -281 531 -159 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z", "b": [-5, -635, 684, 262]}, fact:"Its two dots sit either side of the F below middle C; used by lower instruments and the left hand at the piano.", fact_it:"I due punti stanno ai lati del Fa sotto il Do centrale; la usano gli strumenti gravi e la mano sinistra al pianoforte.", sub:'notation', lv:5},
+    {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Bass clef", "Treble clef", "C clef", "Percussion clef"], opts_it:["Chiave di basso", "Chiave di violino", "Chiave di Do", "Chiave di percussione"], ans:0, d:1, vis:{"t": "sym", "d": "M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -140 359 -260 297 -356C237 -449 134 -534 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C158 -565 286 -489 392 -375C479 -281 531 -159 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z", "b": [-5, -635, 684, 262]}, fact:"Its two dots sit on either side of the F below middle C; used by lower instruments and the left hand at the piano.", fact_it:"I due punti stanno ai lati del Fa sotto il Do centrale; la usano gli strumenti gravi e la mano sinistra al pianoforte.", sub:'notation', lv:5},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Common time", "Cut time", "Segno", "Coda"], opts_it:["Tempo ordinario", "Tempo tagliato", "Segno", "Coda"], ans:0, d:2, vis:{"t": "sym", "d": "M233 251C203 251 168 243 141 231C52 192 5 85 5 -10C5 -19 5 -28 6 -37C11 -91 37 -142 70 -182C108 -228 163 -249 223 -249C398 -249 424 -90 424 -61C424 -39 413 -39 409 -39C401 -39 394 -40 394 -57C394 -186 284 -216 252 -216C171 -216 128 -137 128 28C128 193 204 227 258 227C310 227 331 203 331 193C331 184 328 171 313 171C273 171 250 128 250 97C250 40 299 22 327 22C327 22 403 25 403 108C403 239 252 251 233 251Z", "b": [5, -249, 424, 251]}, fact:"Four quarter-note beats in a bar; the same as 4/4.", fact_it:"Quattro movimenti di semiminima per battuta; equivale a 4/4.", sub:'notation', lv:3},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Double barline", "Barline", "Final barline", "Double repeat"], opts_it:["Doppia stanghetta", "Stanghetta", "Stanghetta finale", "Doppio ritornello"], ans:0, d:2, vis:{"t": "sym", "d": "M36 0V1000H0V0ZM144 1000H108V0H144Z", "b": [0, 0, 144, 1000]}, fact:"Marks a section change, or a new key or time signature.", fact_it:"Segna un cambio di sezione, o una nuova armatura o un nuovo tempo.", sub:'notation', lv:5},
     {q:"What is this sign called?", q_it:"Come si chiama questo segno?", opts:["Final barline", "Double barline", "End repeat", "Barline"], opts_it:["Stanghetta finale", "Doppia stanghetta", "Fine ritornello", "Stanghetta"], ans:0, d:2, vis:{"t": "sym", "d": "M36 0V1000H0V0ZM228 1000H103V0H228Z", "b": [0, 0, 228, 1000]}, fact:"Ends the piece or the movement.", fact_it:"Chiude il brano o il movimento.", sub:'notation', lv:5},
@@ -133896,14 +134209,14 @@ advanced_theory: {
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Locrian", "Ionian", "Lydian", "Aeolian"], opts_it:["Locrio", "Ionico", "Lidio", "Eolio"], ans:0, d:2, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "F", "o": 4}], [{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}]], "keySig": {"n": 1, "type": "#"}, "v2": 1}, fact:"It sounds like minor with a lowered second and fifth, heard in songs like Army of Me by Björk.", fact_it:"Suona come il minore con seconda e quinta abbassate, e si sente in canzoni come Army of Me di Björk.", sub:'scales', lv:5},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Phrygian", "Lydian", "Aeolian", "Dorian"], opts_it:["Frigio", "Lidio", "Eolio", "Dorico"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "F", "o": 4}], [{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}]], "keySig": {"n": 2, "type": "#"}, "v2": 1}, fact:"It sounds like natural minor with a lowered second, used in songs like White Rabbit by Jefferson Airplane and Wherever I May Roam by Metallica.", fact_it:"Suona come il minore naturale con la seconda abbassata, usato in canzoni come White Rabbit dei Jefferson Airplane e Wherever I May Roam dei Metallica.", sub:'scales', lv:4},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Lydian", "Dorian", "Mixolydian", "Phrygian"], opts_it:["Lidio", "Dorico", "Misolidio", "Frigio"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "F", "o": 4}], [{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}]], "v2": 1}, fact:"It sounds like major with a raised fourth, used in themes like the Flying Theme from E.T. by John Williams and Maria from West Side Story by Leonard Bernstein.", fact_it:"Suona come il maggiore con la quarta alzata, usato in temi come il Flying Theme da E.T. di John Williams e Maria da West Side Story di Leonard Bernstein.", sub:'scales', lv:4},
-    {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Aeolian", "Lydian", "Dorian", "Phrygian"], opts_it:["Eolio", "Lidio", "Dorico", "Frigio"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}], [{"l": "A", "o": 5}], [{"l": "B", "o": 5}]], "keySig": {"n": 2, "type": "#"}, "v2": 1}, fact:"It is the natural minor scale, used in songs like House of the Rising Sun by The Animals and I Want You (She's So Heavy) by The Beatles.", fact_it:"È la scala minore naturale, usata in canzoni come House of the Rising Sun degli Animals e I Want You (She's So Heavy) dei Beatles.", sub:'scales', lv:2},
+    {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Aeolian", "Lydian", "Dorian", "Phrygian"], opts_it:["Eolio", "Lidio", "Dorico", "Frigio"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}], [{"l": "A", "o": 5}], [{"l": "B", "o": 5}]], "keySig": {"n": 2, "type": "#"}, "v2": 1}, fact:"It is the natural minor scale, used in songs like Ain't No Sunshine by Bill Withers and All Along the Watchtower by Bob Dylan.", fact_it:"È la scala minore naturale, usata in canzoni come Ain't No Sunshine di Bill Withers e All Along the Watchtower di Bob Dylan.", sub:'scales', lv:2},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Dorian", "Lydian", "Locrian", "Ionian"], opts_it:["Dorico", "Lidio", "Locrio", "Ionico"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "C", "o": 4}], [{"l": "D", "o": 4}], [{"l": "E", "o": 4}], [{"l": "F", "o": 4}], [{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}]], "keySig": {"n": 2, "type": "b"}, "v2": 1}, fact:"It sounds like natural minor with a raised sixth, used in songs like Scarborough Fair by Simon and Garfunkel and So What by Miles Davis.", fact_it:"Suona come il minore naturale con la sesta alzata, usato in canzoni come Scarborough Fair di Simon and Garfunkel e So What di Miles Davis.", sub:'scales', lv:4},
     {q:"Which mode is shown?", q_it:"Quale modo è mostrato?", opts:["Lydian", "Mixolydian", "Phrygian", "Aeolian"], opts_it:["Lidio", "Misolidio", "Frigio", "Eolio"], ans:0, d:1, vis:{"t": "staff", "clef": "treble", "chords": [[{"l": "G", "o": 4}], [{"l": "A", "o": 4}], [{"l": "B", "o": 4}], [{"l": "C", "o": 5}], [{"l": "D", "o": 5}], [{"l": "E", "o": 5}], [{"l": "F", "o": 5}], [{"l": "G", "o": 5}]], "keySig": {"n": 2, "type": "#"}, "v2": 1}, fact:"It sounds like major with a raised fourth, used in themes like the Flying Theme from E.T. by John Williams and Maria from West Side Story by Leonard Bernstein.", fact_it:"Suona come il maggiore con la quarta alzata, usato in temi come il Flying Theme da E.T. di John Williams e Maria da West Side Story di Leonard Bernstein.", sub:'scales', lv:5},
     {q:"Which chord belongs in the blank?", q_it:"Quale accordo va nello spazio vuoto?", opts:["Dm", "Gm", "Am", "Eb"], opts_it:["Dm", "Gm", "Am", "Eb"], ans:0, d:1, vis:{"t": "grid", "key": "F:", "rows": [["F", "?", "Bb", "C"]], "nums": ["I", "vi", "IV", "V"], "blank": 1, "start": 1}, fact:"The numeral is the scale step the chord is built on, and lowercase means minor.", fact_it:"Il numero romano è il grado della scala su cui è costruito l'accordo, e la minuscola indica il minore.", sub:'chords', lv:3},
     {q:"Which chord belongs in the blank?", q_it:"Quale accordo va nello spazio vuoto?", opts:["Gm", "Cm", "Dm", "Ab"], opts_it:["Gm", "Cm", "Dm", "Ab"], ans:0, d:1, vis:{"t": "grid", "key": "Bb:", "rows": [["Bb", "?", "Eb", "F"]], "nums": ["I", "vi", "IV", "V"], "blank": 1, "start": 1}, fact:"The numeral is the scale step the chord is built on, and lowercase means minor.", fact_it:"Il numero romano è il grado della scala su cui è costruito l'accordo, e la minuscola indica il minore.", sub:'chords', lv:5},
-    {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Half", "Authentic", "Plagal", "Deceptive"], opts_it:["Semicadenza", "Perfetta", "Plagale", "D'inganno"], ans:0, d:1, vis:{"t": "grid", "key": "", "rows": [["IV", "V"]], "blank": -1, "start": 1}, fact:"It stops on V, so it can sound unfinished, like ending on comma.", fact_it:"Si ferma sul V, quindi può suonare incompleta, come finire con una virgola.", sub:'chords', lv:3},
+    {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Half", "Authentic", "Plagal", "Deceptive"], opts_it:["Semicadenza", "Perfetta", "Plagale", "D'inganno"], ans:0, d:1, vis:{"t": "grid", "key": "", "rows": [["IV", "V"]], "blank": -1, "start": 1}, fact:"It stops on V, so it can sound unfinished, like ending on a comma.", fact_it:"Si ferma sul V, quindi può suonare incompleta, come finire con una virgola.", sub:'chords', lv:3},
     {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Deceptive", "Authentic", "Plagal", "Half"], opts_it:["D'inganno", "Perfetta", "Plagale", "Semicadenza"], ans:0, d:1, vis:{"t": "grid", "key": "", "rows": [["V", "vi"]], "blank": -1, "start": 1}, fact:"V promises I, then lands on vi. It shares two notes with I, so it sounds close but not home.", fact_it:"Il V promette il I, poi cade sul vi. Condivide due note con il I, quindi suona vicino ma non a casa.", sub:'chords', lv:5},
-    {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Half", "Authentic", "Plagal", "Deceptive"], opts_it:["Semicadenza", "Perfetta", "Plagale", "D'inganno"], ans:0, d:1, vis:{"t": "grid", "key": "C:", "rows": [["F", "G"]], "blank": -1, "start": 1}, fact:"It stops on V, so it can sound unfinished, like ending on comma.", fact_it:"Si ferma sul V, quindi può suonare incompleta, come finire con una virgola.", sub:'chords', lv:3},
+    {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Half", "Authentic", "Plagal", "Deceptive"], opts_it:["Semicadenza", "Perfetta", "Plagale", "D'inganno"], ans:0, d:1, vis:{"t": "grid", "key": "C:", "rows": [["F", "G"]], "blank": -1, "start": 1}, fact:"It stops on V, so it can sound unfinished, like ending on a comma.", fact_it:"Si ferma sul V, quindi può suonare incompleta, come finire con una virgola.", sub:'chords', lv:3},
     {q:"Which cadence is shown?", q_it:"Quale cadenza è mostrata?", opts:["Deceptive", "Authentic", "Plagal", "Half"], opts_it:["D'inganno", "Perfetta", "Plagale", "Semicadenza"], ans:0, d:1, vis:{"t": "grid", "key": "C:", "rows": [["G", "Am"]], "blank": -1, "start": 1}, fact:"V promises I, then lands on vi. It shares two notes with I, so it sounds close but not home.", fact_it:"Il V promette il I, poi cade sul vi. Condivide due note con il I, quindi suona vicino ma non a casa.", sub:'chords', lv:5},
   ],
 },
@@ -141608,9 +141921,9 @@ function mqKitHtml(vis) {
   var C = 'var(--mq2-pack,#e8503f)', body = '', i;
   MQ_KIT_PARTS.forEach(function (p) {
     var on = p.k === vis.k;
-    var fill = on ? C : (p.fam === 'cym' ? 'rgba(120,110,90,.18)' : 'rgba(90,100,120,.14)');
-    var st = on ? '#fff' : 'rgba(60,70,90,.55)';
-    var sw = on ? 4 : 2;
+    var fill = on ? C : (p.fam === 'cym' ? 'color-mix(in srgb, #c9a24a 38%, transparent)' : 'color-mix(in srgb, var(--text) 13%, transparent)');
+    var st = on ? '#fff' : 'color-mix(in srgb, var(--text) 78%, transparent)';
+    var sw = on ? 4 : 3;
     var glow = on ? ' style="filter:drop-shadow(0 0 6px ' + C + ')"' : '';
     if (p.pts) {
       body += '<polygon points="' + p.pts + '" fill="' + fill + '" stroke="' + st + '" stroke-width="' + sw + '"' + glow + '/>';
@@ -141858,7 +142171,20 @@ function mqRhythmSvg(notes) {
   var W = 300, Y = 48, H = 82;
   var col = MQ_INK;
   var total = notes.reduce(function (s, n) { return s + n.q; }, 0) || 1;
-  var x0 = (notes.length === 1) ? W / 2 - 5 : 26, span = W - 58, x = x0;
+  // A full beat of sixteenths is joined by a double beam, the way charts print it.
+  var beam = notes.map(function () { return false; }), beat = 0;
+  notes.forEach(function (n, i) {
+    var four = notes.slice(i, i + 4);
+    if (Math.abs(beat - Math.round(beat)) < 0.01 && four.length === 4 &&
+        four.every(function (m) { return m.type === 'sixteenth' && !m.rest && !m.dot && !m.trip; }))
+      for (var b = i; b < i + 4; b++) beam[b] = true;
+    beat += n.q;
+  });
+  // Many short notes need more room than the usual width: widen the picture instead of
+  // running past the last bar line.
+  var step = function (n, i) { return Math.max(beam[i] ? 17 : 20, (n.q / total) * (300 - 58)); };
+  W = Math.max(W, Math.ceil(26 + notes.reduce(function (a, n, i) { return a + step(n, i); }, 0) + 16));
+  var x0 = (notes.length === 1) ? W / 2 - 5 : 26, x = x0;
   var out = '<line x1="16" y1="' + Y + '" x2="' + (W - 16) + '" y2="' + Y + '" stroke="' + col + '" stroke-width="1.6" opacity=".6"/>'
           + '<line x1="16" y1="' + (Y - 13) + '" x2="16" y2="' + (Y + 13) + '" stroke="' + col + '" stroke-width="1.6"/>'
           + '<line x1="' + (W - 16) + '" y1="' + (Y - 13) + '" x2="' + (W - 16) + '" y2="' + (Y + 13) + '" stroke="' + col + '" stroke-width="1.6"/>';
@@ -141868,9 +142194,9 @@ function mqRhythmSvg(notes) {
   // means no way to show the beat a one-drop leaves empty, and no bracket means
   // no triplet feel. Both are wired here rather than reimplemented.
   var xs = [];
-  notes.forEach(function (n) {
+  notes.forEach(function (n, i) {
     xs.push(x);
-    var flag = (n.type === 'eighth' || n.type === 'sixteenth') && !n.trip;
+    var flag = (n.type === 'eighth' || n.type === 'sixteenth') && !n.trip && !beam[i];
     if (n.rest) out += rrRestSvg(x, Y, n.type, !!n.dot, col, null);
     else if (n.ghost) {
       // A ghosted note: same stem and flag as any other, with a cross for the
@@ -141889,8 +142215,16 @@ function mqRhythmSvg(notes) {
                                gsX, Y - 26, col);
     }
     else        out += rrNoteSvg(x, Y, n.type, !!n.dot, col, flag, null, null);
-    x += Math.max(20, (n.q / total) * span);
+    x += step(n, i);
   });
+  for (var g = 0; g < notes.length; g++) {
+    if (!beam[g]) continue;
+    [Y - 26, Y - 21].forEach(function (by) {
+      out += '<line x1="' + (xs[g] + 4.7) + '" y1="' + by + '" x2="' + (xs[g + 3] + 6.3) + '" y2="' + by
+           + '" stroke="' + col + '" stroke-width="3"/>';
+    });
+    g += 3;
+  }
   // A triplet group is three consecutive notes carrying trip:true. Beam and
   // bracket them the same way rrRenderRow does, so the two tools agree on what
   // a triplet looks like.
@@ -142735,7 +143069,7 @@ function mq2RenderQ(q, dispOpts, col) {
   // serif, which is narrower than Fraunces, so a label like "Connect different
   // pitches smoothly" measured as two lines and then reflowed to four on the
   // real face, spilling out of its tile on the reveal.
-  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(mq2FitOpts); }); } catch (e) {}
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(mq2FitOpts); requestAnimationFrame(mq2FitStem); }); } catch (e) {}
 }
 
 // Put the XP toast just under the band. The band's height changes with the stem
@@ -142752,12 +143086,7 @@ function mq2ToastPlace() {
 // Shrink the stem until the band holds it, rather than letting the band grow.
 // The band is capped at 46vh so NEXT can never be pushed off the screen, and a
 // 150-character question at 24px wants seven lines, so something has to give.
-// Font size gives; the text is never clipped.
-//
-// Measured against the shipped material: 1,390 written stems, median 66
-// characters and longest 150, plus 18,000 generated ones, median 44. The floor
-// is 15px because below that a serif at arm's length stops being readable, and
-// the band's max-height is the last resort if even 15px will not fit.
+// Font size gives first; see mq2FitStem below.
 // Set the answers as large as the tiles will carry, and set all four the same,
 // because a row where one card is 17px and its neighbor is 12px reads as a
 // mistake. Start at the top and come down until every tile holds its text.
@@ -142807,23 +143136,42 @@ function mq2FitOpts() {
   opts.forEach(function (o) { o.style.fontSize = '12px'; });
 }
 
+// Down to 17px the type gives way. After that the band grows, as long as all four answers
+// stay on screen. Only when there is no room left does the type go down to 15px. The
+// question and its picture are never cut.
 function mq2FitStem() {
   var el = document.getElementById('mq2Stem');
-  var band = el && el.parentElement;          // .mq2-stemwrap
-  if (!el || !band) return;
+  var wrap = el && el.parentElement;          // .mq2-stemwrap
+  var band = document.getElementById('mq2Band');
+  if (!el || !wrap || !band) return;
   try {
     el.style.removeProperty('font-size');
+    band.style.height = ''; band.style.minHeight = '';
+    var locked = band.offsetHeight;
     var px = parseFloat(getComputedStyle(el).fontSize) || 24;
-    var floor = 15, guard = 0;
-    // scrollHeight against clientHeight is the browser's own answer to "is any
-    // of this hidden", and it cannot be fooled by wrapping the way a width
-    // comparison can.
-    var over = function () { return band.scrollHeight > band.clientHeight + 1; };
-    while (over() && px > floor && guard++ < 40) {
-      px -= 1;
-      el.style.setProperty('font-size', px + 'px', 'important');
+    // Heights compared directly. The text is centered, so half of any overflow goes out
+    // of the top, where scrollHeight cannot see it.
+    var pad = parseFloat(getComputedStyle(wrap).paddingTop) || 0;
+    var padB = parseFloat(getComputedStyle(band).paddingBottom) || 0;
+    var rows = ['mq2Beats', 'mq2Hearts'].map(function (id) { return document.getElementById(id); });
+    var over = function () {
+      if (el.offsetHeight > wrap.clientHeight - pad + 0.5) return true;
+      return rows.some(function (r) {
+        return r && r.offsetHeight && r.offsetTop + r.offsetHeight > band.clientHeight - padB + 1;
+      });
+    };
+    var size = function (v) { px = v; el.style.setProperty('font-size', v + 'px', 'important'); };
+    while (over() && px > 17) size(px - 1);
+    if (over()) {
+      band.style.height = 'auto'; band.style.minHeight = locked + 'px';
+      var grid = document.getElementById('mq2Grid'), stage = document.querySelector('.mq2-stage');
+      var noRoom = function () {
+        return grid && stage && grid.getBoundingClientRect().bottom > stage.getBoundingClientRect().bottom;
+      };
+      while (noRoom() && px > 15) size(px - 1);
     }
   } catch (e) {}
+  mq2ToastPlace();
 }
 
 // Decide how tall the panel has to be, then whether it can sit under the answers
@@ -142913,7 +143261,7 @@ function mq2Feedback(correct, q, isLastLife) {
   var fact = mqL(q, 'fact') || '';
   // TDB questions carry a source URL in the fact field rather than a blurb.
   if (fact.indexOf('opentdb.com') !== -1) fact = '';
-  document.getElementById('mq2Blurb').textContent = fact;
+  document.getElementById('mq2Blurb').innerHTML = mqSafeItalics(fact);
   fb.querySelector('.mq2-dyk').style.display = fact ? '' : 'none';
   // Measure after the text is in and before anything moves, so the panel opens
   // straight to the height it needs instead of animating to a guess.

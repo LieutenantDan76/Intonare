@@ -111,7 +111,9 @@ public class IntonareMicPlugin extends Plugin {
             call.reject("AudioRecord.getMinBufferSize failed for this device config");
             return;
         }
-        int frameSamples = 2048;
+        // 1024 samples is 23 ms, so the tuner needle updates about 43 times a second.
+        // The page keeps its own 4096 sample window, so pitch accuracy does not change.
+        int frameSamples = 1024;
         int frameBytes = frameSamples * 2;
         int bufBytes = Math.max(minBuf, frameBytes * 2);
 
@@ -249,7 +251,7 @@ public class IntonareMicPlugin extends Plugin {
     // Clean teardown: stop the read loop, join the thread, then release effects
     // BEFORE the recorder (effects are bound to the recorder's session), then
     // stop + release the recorder. Order matters at every step.
-    private void stopCapture() {
+    private synchronized void stopCapture() {
         capturing = false;
         Thread t = captureThread;
         captureThread = null;
@@ -266,6 +268,15 @@ public class IntonareMicPlugin extends Plugin {
             try { recorder.release(); } catch (Exception ignored) {}
             recorder = null;
         }
+    }
+
+    // The page releases the mic when the app leaves the screen, but it can be paused
+    // before that message gets here. Release it from this side as well. The page starts
+    // the mic again when the app comes back.
+    @Override
+    protected void handleOnStop() {
+        stopCapture();
+        super.handleOnStop();
     }
 
     @Override

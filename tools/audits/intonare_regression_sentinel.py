@@ -316,6 +316,10 @@ CHECKS = [
     # is unprotected until now. It is pinned before the v1 cut, so that
     # removing a guard or a selector that these depend on fails the gate
     # rather than quietly reverting a day of work.
+    ('QUIZ v2', 'The blurb draws italics instead of printing the tags',
+        'sub', "getElementById('mq2Blurb').innerHTML = mqSafeItalics(fact)", 1),
+    ('QUIZ v2', 'A long question grows the band instead of being cut',
+        'sub', "band.style.height = 'auto'; band.style.minHeight = locked + 'px'", 1),
     ('QUIZ v2', 'The v1 quiz switch is gone; v1 cannot be turned back on',
         'absent', 'MQ_V2', 0),
     ('QUIZ v2', 'The version stamp carries no hidden gesture',
@@ -1720,7 +1724,7 @@ EXACT_PINS = [
     # with ~3x too much weight and the needle jerked to each individual reading — the
     # "shaky gauge". _rateAlpha(0.18) re-solves it so the FEEL is 84ms on either path.
     ('TUNER',  'Cents needle EMA is rate-aware (not a fixed 0.18 @60Hz)',
-        'const _cAlpha = _rateAlpha(0.18);', []),
+        'const _cAlpha = _rateAlpha(Math.abs(noteInfo.cents', []),
     ('TUNER',  'In-tune band is perceptual: 5c instrument / 18c voice',
         'const TOL_VOICE      = 18;', []),
     ('RT',     'Road Trip hold decay is 0.6x (not the punishing 1.5x)',
