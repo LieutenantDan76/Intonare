@@ -36945,6 +36945,7 @@ try {
 
     <div class="sm-section-title" style="margin-top:18px" data-i18n="settings_advanced">Advanced</div>
     <button class="sm-action-btn" onclick="closeSettings(); setTimeout(() => rerunWelcomeTour(), 260);" data-i18n="settings_tour">↻ Re-run Welcome Tour</button>
+    <button class="sm-action-btn" style="margin-top:8px" onclick="resetTourTips(this)" data-i18n="settings_tour_reset">↻ Show Tour Cards Again</button>
     <button class="sm-action-btn" style="margin-top:8px;display:flex;align-items:center;justify-content:center;position:relative;" onclick="(function(){var s=document.getElementById('smCalibSheet');s.classList.toggle('hidden');if(!s.classList.contains('hidden')){var c=document.getElementById('latCanvas');if(c){c.width=c.clientWidth||s.clientWidth||300;latDrawIdle();}}})()"><span data-i18n="settings_calib_btn">⚙ Calibration</span><span style="position:absolute;right:14px;font-size:10px;opacity:0.6;letter-spacing:1px;"><span id="smCalibBtnVal">38</span> ms</span></button>
 
     <div id="smCalibSheet" class="hidden" style="margin-top:12px;background:var(--panel);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:14px 14px 10px;">
@@ -56969,6 +56970,20 @@ function maybeWelcomeTour(context) {
     // the card is not measured against a grid mid-entry.
     setTimeout(function(){ try { startTour(key); } catch(e) {} }, 420);
   } catch(e) {}
+}
+
+// Every module forgets that its "New to ...?" card was shown or its tour was taken. The
+// welcome tour stays seen: it has its own button, and it should not start on its own.
+function resetTourTips(btn) {
+  try {
+    localStorage.setItem('intonare_tours_seen', JSON.stringify(['overview', 'launcher']));
+    localStorage.removeItem('intonare_peeks_seen');
+    localStorage.removeItem('intonare_autotours_off');
+  } catch (e) { return; }
+  if (!btn) return;
+  btn.textContent = t('settings_tour_reset_done');
+  clearTimeout(btn._back);
+  btn._back = setTimeout(function () { btn.textContent = t('settings_tour_reset'); }, 2500);
 }
 
 // Re-run from Settings. The welcome tour is anchored to the chooser, so running
@@ -92868,6 +92883,7 @@ const STRINGS = {
     notif_practice_toast_title:'🎵 Time to Practice', notif_practice_toast_body:'A few minutes a day keeps the rust away.',
     notif_streak_toast_title:'🔥 {n}-day streak at risk!', notif_streak_toast_body:"Don't break that streak, you were on a roll!",
     settings_tour:'↻ Re-run Welcome Tour',
+    settings_tour_reset:'↻ Show Tour Cards Again', settings_tour_reset_done:'✓ Tour cards are back',
     note_naming_english:'ENGLISH', note_naming_english_sub:'C · D · E · F · G · A · B',
     note_naming_solfege:'SOLFÈGE', note_naming_solfege_sub:'Do · Re · Mi · Fa · Sol · La · Si',
     teach_off:'OFF', teach_off_sub:'Compact UI',
@@ -94080,6 +94096,7 @@ const STRINGS = {
     notif_practice_toast_title:'🎵 È ora di suonare', notif_practice_toast_body:'Pochi minuti al giorno tengono la ruggine lontana.',
     notif_streak_toast_title:'🔥 Serie di {n} giorni a rischio!', notif_streak_toast_body:'Non interrompere quella serie, stavi andando alla grande!',
     settings_tour:'↻ Ripeti Presentazione',
+    settings_tour_reset:'↻ Mostra di nuovo i tour', settings_tour_reset_done:'✓ I tour sono di nuovo attivi',
     note_naming_english:'INGLESE', note_naming_english_sub:'C · D · E · F · G · A · B',
     note_naming_solfege:'SOLFEGGIO', note_naming_solfege_sub:'Do · Re · Mi · Fa · Sol · La · Si',
     teach_off:'NO', teach_off_sub:'Interfaccia compatta',
@@ -100305,13 +100322,13 @@ function resetProgress() {
     _resetTimer = setTimeout(function() {
       _resetArmed = false;
       const b = document.querySelector('.pm-reset');
-      if (b) { b.textContent = '↺ RESET ALL PROGRESS'; b.style.color = ''; b.style.borderColor = ''; }
+      if (b) { b.textContent = t('xp_reset'); b.style.color = ''; b.style.borderColor = ''; }
     }, 3000);
     return;
   }
   clearTimeout(_resetTimer); _resetArmed = false;
   const btn = document.querySelector('.pm-reset');
-  if (btn) { btn.textContent = '↺ RESET ALL PROGRESS'; btn.style.color = ''; btn.style.borderColor = ''; }
+  if (btn) { btn.textContent = t('xp_reset'); btn.style.color = ''; btn.style.borderColor = ''; }
   // A reset is a clean profile: progress, unlocks, stats and anything the user
   // built go back to defaults. What survives is listed in PROG_KEEP_ON_RESET,
   // and the entitlement is on that list on purpose. Building the new state from
