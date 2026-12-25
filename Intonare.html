@@ -28597,7 +28597,8 @@ html.hv2 #appHeader + .session-bar { margin-bottom: 14px; }
   background: color-mix(in srgb, var(--text) 7%, color-mix(in srgb, var(--surface) 78%, transparent)); }
 body.light .hvs-pill { background: color-mix(in srgb, var(--accent) 9%, color-mix(in srgb, var(--surface) 78%, transparent)); box-shadow: none; }
 body.light .hvs-sb { background: color-mix(in srgb, var(--text) 6%, color-mix(in srgb, var(--surface) 78%, transparent)); }
-@media (max-width: 389px) { .hvs-days { display: none; } }
+@media (max-width: 411px) { .hvs-days { display: none; } }   /* a two digit streak pushed search into the ? button at 390 */
+html[data-uiscale] .hvs-days { display: none; }
 @media (max-width: 345px) { #streakSheet .ss-lg { display: none; } #streakSheet .ss-mn span { min-width: 8.4em; } #hvLeft { gap: 6px; } .hvs-pill { padding: 0 9px; gap: 5px; } .hvs-sb { width: 32px; padding: 0; } }
 /* Breadcrumb: replaces the folder subtitle on screens that have a Back button. */
 #headerTagline.hvs-crumb { font: 500 11px 'JetBrains Mono','GlyphFix',monospace !important; letter-spacing: .06em !important;
@@ -28687,6 +28688,32 @@ body.light #streakSheet .ss-d.p { color: #fff; }
 #streakSheet .ss-d.t { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 700; }
 #streakSheet .ss-d.p.t { color: var(--bg-0, #06130f); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
 body.light #streakSheet .ss-d.p.t { color: #fff; }
+#streakSheet .ss-d { position: relative; }
+#streakSheet .ss-dl { position: absolute; left: 0; right: 0; bottom: 14%; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+#streakSheet .ss-dl u { width: 3.5px; height: 3.5px; border-radius: 50%; background: currentColor; }
+#streakSheet .ss-dl.all u { background: #ffd23f; box-shadow: 0 0 0 .8px rgba(60,36,0,.75); }
+#streakSheet .ss-dln { font: 500 9.5px 'JetBrains Mono',monospace; letter-spacing: .04em; line-height: 1.4; color: color-mix(in srgb, var(--text) 62%, transparent); text-align: center; }
+/* Dailies: cards, Games folder, progress window */
+.dly-badge { display: inline-flex; align-items: center; justify-content: center; position: relative; line-height: 1; color: var(--theme); pointer-events: none; }
+.dly-badge svg { width: 17px; height: 17px; display: block; }
+.dly-badge i { position: absolute; top: -2px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #e08a00; }
+.dly-badge.done { color: #34d399; }
+body.light .dly-badge { color: var(--tab-accent, var(--theme)); }
+body.light .dly-badge.done { color: #0a7a53; }
+.practice-card-btn > .dly-badge { display: none; position: absolute; top: 11px; right: 13px; z-index: 3; }
+body.is-pro .practice-card-btn > .dly-badge { display: inline-flex; }
+.dly-folder { gap: 5px; }
+.dly-folder b { font: 700 10px 'JetBrains Mono',monospace; }
+.dly-tour svg { width: 15px; height: 15px; } .dly-tour { vertical-align: -3px; margin: 0 2px; } .dly-tour i { width: 6px; height: 6px; }
+.pm-dailies { margin: 8px 0 16px; padding: 11px 12px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.pm-dly-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 9px; }
+.pm-dly-t { font: 700 11px 'JetBrains Mono',monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+.pm-dly-n { font: 600 11px 'JetBrains Mono',monospace; color: var(--text-dim); }
+.pm-dly-g { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.pm-dly { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; padding: 7px 9px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-family: inherit; }
+.pm-dly-x { display: flex; flex-direction: column; min-width: 0; }
+.pm-dly b { font: 700 11.5px 'JetBrains Mono',monospace; } .pm-dly small { font: 500 10px 'JetBrains Mono',monospace; color: var(--text-dim); margin-top: 2px; }
+.pm-dly-run { margin-top: 9px; text-align: center; font: 500 10.5px 'JetBrains Mono',monospace; color: var(--text-dim); }
 #streakSheet .ss-d.f { color: color-mix(in srgb, var(--text) 28%, transparent); }
 #streakSheet .ss-ach { display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; text-align: left; cursor: pointer; flex: none;
   color: var(--text); font: inherit; background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
@@ -36538,6 +36565,7 @@ try {
       <span class="pm-streak-label" data-i18n="pm_day_streak">day streak</span>
       <span class="pm-streak-best" id="pmStreakBest"></span>
     </div>
+    <div id="pmDailies" class="pm-dailies" style="display:none"></div>
     <div class="pm-section-title" data-i18n="pm_achievements">Achievements</div>
     <div id="pmAchievements"></div>
     <!-- pmStatsList kept for compat but hidden -->
@@ -47061,6 +47089,7 @@ function refreshProUI() {
   // Toggle a body class so CSS can hide all lock badges at once when Pro is active.
   document.body.classList.toggle('is-pro', pro);
   applyProLockBadges();
+  dlyRefresh();
 }
 
 // Inject a small lock badge into every Pro-locked tool/Train card. Keys off the
@@ -55941,6 +55970,18 @@ const TOURS = {
 // module where it is. Nothing here starts audio or the mic: games are
 // opened with autoplay timers cleared, and Road Trip's stage is revealed
 // without starting a trip.
+// The Train tour has one more step for Pro: what the calendar on the game cards means. Without Pro
+// the cards show the lock there, so the step is left out.
+(function () {
+  var base = TOURS.practice;
+  Object.defineProperty(TOURS, 'practice', { get: function () {
+    if (typeof isPro !== 'function' || !isPro()) return base;
+    var ic = function (s) { return '<span class="dly-badge dly-tour ' + s + '">' + dlyIcon(s) + '</span>'; };
+    return base.concat([{ selector: '#practiceHub .practice-folder-btn[onclick="enterGames()"]', title: 'Daily Games', titleIt: 'Sfide Giornaliere',
+      body: 'Chordle, Diadle, T\u00f3nale and Music Quiz each have a <strong>daily</strong>, new at midnight. On their cards, ' + ic('new') + ' means it is waiting, ' + ic('started') + ' means you started it, and ' + ic('done') + ' means it is done. The number here counts how many you finished today.',
+      bodyIt: 'Chordle, Diadle, T\u00f3nale e Quiz Musicale hanno una <strong>sfida giornaliera</strong>, nuova a mezzanotte. Sulle loro schede ' + ic('new') + ' vuol dire da giocare, ' + ic('started') + ' iniziata e ' + ic('done') + ' fatta. Il numero qui conta quante ne hai finite oggi.' }]);
+  } });
+})();
 var TOUR_NAV = {
   interval:   function (i) { if (i === 2) ivOpenSettings(); else ivCloseSettings(); },
   chords:     function (i) { if (i === 2) ceOpenPool(); else ceClosePool(); },
@@ -90989,6 +91030,8 @@ function diadleRecordDaily() {
   st.lastDailyMaxG=(DIADLE_DIFF[diadleDiff]||DIADLE_DIFF.easy).maxGuesses;
   st.lastDailyHistory=diadleGuesses.map(function(g){ return {degs:g.degs.slice(),scores:g.scores.slice()}; });
   diadleDailySave(st);
+  // Diadle was the one daily that never counted toward the daily streak.
+  try { markDailyChallengeDone(); } catch(e) {}
 }
 function diadleShowDailyResult(st) {
   diadleIsDaily=true;
@@ -91672,6 +91715,7 @@ function _drainLaunchCelebrations() {
 // Called once per daily completion; first completion of a given day advances the
 // streak, later completions that same day are no-ops. A skipped day resets it.
 function markDailyChallengeDone() {
+  dlySyncLog(); dlyRefresh();   // every finished daily, not only the first of the day
   if (!progState.dailyChallengeStreak) progState.dailyChallengeStreak = { count: 0, lastDate: null, longest: 0 };
   const dc = progState.dailyChallengeStreak;
   const today = todayStr();
@@ -91687,6 +91731,114 @@ function markDailyChallengeDone() {
   progSave();
   try { checkAchievements(); } catch(e) {}
 }
+
+// ── DAILIES ──────────────────────────────────────────────────────────────
+// Four games have a daily, and each saves its own in its own place. dlyState reads them,
+// and the Games cards, the Games folder, the progress window and the streak calendar all
+// ask here, so they cannot disagree. progState.dailyLog keeps which dailies were finished
+// on which day ({ '2026-12-24': ['chordle', 'mq'] }), because the games only remember the last one.
+var DLY_GAMES = [
+  { id: 'chordle', fav: 'exercise:chordle', name: 'Chordle' },
+  { id: 'diadle',  fav: 'exercise:diadle',  name: 'Diadle' },
+  { id: 'tonale',  fav: 'exercise:tonale',  name: 'Tónale' },
+  { id: 'mq',      fav: 'tool:musicquiz',   name: 'Music Quiz' }
+];
+function _dlyRaw(id) {
+  var s;
+  if (id === 'mq') {
+    s = mqDailyLoad() || {};
+    return { done: s.status === 'done' ? s.date : null, started: s.status === 'in_progress' ? s.date : null };
+  }
+  s = (id === 'chordle' ? chordleDailyLoad() : id === 'diadle' ? diadleDailyLoad() : tonaleLoad()) || {};
+  return { done: s.lastDaily || null, started: s.dailyInProgress ? s.dailyInProgress.date : null };
+}
+// 'new' = waiting, 'started' = left halfway, 'done' = finished today
+function dlyState(id) {
+  try {
+    var r = _dlyRaw(id), today = todayStr();
+    return r.done === today ? 'done' : r.started === today ? 'started' : 'new';
+  } catch (e) { return 'new'; }
+}
+function dlyDoneCount() { return DLY_GAMES.filter(function (g) { return dlyState(g.id) === 'done'; }).length; }
+// Copy each game's last finished day into the log. Safe to run any number of times.
+function dlySyncLog() {
+  try {
+    var log = progState.dailyLog, changed = false;
+    if (!log || typeof log !== 'object' || Array.isArray(log)) log = progState.dailyLog = {};
+    DLY_GAMES.forEach(function (g) {
+      var d = null; try { d = _dlyRaw(g.id).done; } catch (e) {}
+      if (!d || !/^\d{4}-\d\d-\d\d$/.test(d)) return;
+      if (!Array.isArray(log[d])) log[d] = [];
+      if (log[d].indexOf(g.id) < 0) { log[d].push(g.id); changed = true; }
+    });
+    var keys = Object.keys(log).sort();
+    while (keys.length > 400) { delete log[keys.shift()]; changed = true; }
+    if (changed) progSave();
+  } catch (e) {}
+}
+function dlyIcon(state) {
+  var inner = state === 'done' ? '<path d="M8.3 15l2.6 2.5 4.8-5"/>'
+            : state === 'started' ? '<path d="M8.5 15.2h.01M12 15.2h.01M15.5 15.2h.01" stroke-width="2.6"/>' : '';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+       + '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>' + inner + '</svg>'
+       + (state === 'done' ? '' : '<i></i>');
+}
+function dlyLabel(state) { return t(state === 'done' ? 'dly_done' : state === 'started' ? 'dly_started' : 'dly_new'); }
+function _dlyPut(host, cls, state, html, label) {
+  var b = host.querySelector('.dly-badge');
+  if (!b) { b = document.createElement('span'); b.setAttribute('role', 'img'); host.appendChild(b); }
+  b.className = 'dly-badge ' + cls + ' ' + state;
+  if (b._html !== html) { b.innerHTML = html; b._html = html; }
+  b.setAttribute('aria-label', label);
+}
+function dlyRefresh() {
+  try {
+    DLY_GAMES.forEach(function (g) {
+      var st = dlyState(g.id);
+      document.querySelectorAll('.practice-card-btn[data-fav-id="' + g.fav + '"]').forEach(function (c) {
+        _dlyPut(c, 'dly-card', st, dlyIcon(st), dlyLabel(st));
+      });
+    });
+    var f = document.querySelector('.practice-folder-btn[onclick="enterGames()"]'), n = dlyDoneCount(), all = DLY_GAMES.length;
+    if (f) _dlyPut(f, 'dly-folder', n === all ? 'done' : 'new', dlyIcon(n === all ? 'done' : 'x').replace('<i></i>', '') + '<b>' + n + '/' + all + '</b>',
+                   t('dly_count').replace('{a}', n).replace('{b}', all));
+  } catch (e) {}
+}
+function dlyRenderProgress() {
+  var box = document.getElementById('pmDailies'); if (!box) return;
+  // The four games are part of Pro, so without it there is nothing here to track.
+  if (!isPro()) { box.style.display = 'none'; return; }
+  dlySyncLog();
+  var n = dlyDoneCount(), run = progState.dailyChallengeStreak || {}, y = new Date(); y.setDate(y.getDate() - 1);
+  var alive = run.lastDate === todayStr() || run.lastDate === localDateStr(y);
+  box.style.display = '';
+  box.innerHTML = '<div class="pm-dly-h"><span class="pm-dly-t">' + t('dly_today') + '</span><span class="pm-dly-n">'
+    + t('dly_count').replace('{a}', n).replace('{b}', DLY_GAMES.length) + '</span></div><div class="pm-dly-g">'
+    + DLY_GAMES.map(function (g) {
+        var s = dlyState(g.id);
+        return '<button type="button" class="pm-dly ' + s + '" data-dly="' + g.fav + '"><span class="dly-badge dly-in ' + s + '">' + dlyIcon(s)
+             + '</span><span class="pm-dly-x"><b>' + (g.id === 'mq' && progState.lang === 'it' ? 'Quiz Musicale' : g.name) + '</b><small>' + dlyLabel(s) + '</small></span></button>';
+      }).join('') + '</div>'
+    + (alive && run.count > 1 ? '<div class="pm-dly-run">' + t('dly_run').replace('{n}', run.count) + '</div>' : '');
+  box.querySelectorAll('[data-dly]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var m = FAV_META[b.getAttribute('data-dly')]; closeProgress();
+      setTimeout(function () { try { m.launch(); } catch (e) {} }, 200);
+    });
+  });
+}
+// The cards refresh when they come on screen, when a daily ends, and when the day changes.
+document.addEventListener('DOMContentLoaded', function () {
+  dlySyncLog(); dlyRefresh();
+  try {
+    var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) dlyRefresh(); });
+    ['practiceHub', 'gamesHub'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  } catch (e) {}
+  var day = todayStr();
+  var tick = function () { if (todayStr() !== day) { day = todayStr(); dlyRefresh(); } };
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); dlyRefresh(); } });
+});
 
 function _dailyStreakMsg(count) {
   var keys = { 2:'dt_streak_2', 3:'dt_streak_3', 5:'dt_streak_5', 7:'dt_streak_7',
@@ -92442,6 +92594,7 @@ const PROG_DEFAULTS = {
                vols: { correct:100, wrong:100, milestone:100, levelup:100, achievement:100, gameover:100, win:100 } },
   streak: { count: 0, lastDate: null, longest: 0 },
   dailyChallengeStreak: { count: 0, lastDate: null, longest: 0 },
+  dailyLog: {},   // { 'YYYY-MM-DD': ['chordle', ...] }: which dailies were finished on which day
   // Reminders stay ON by default: the practice nudge is most of their value and
   // most people never open a notification settings screen to switch it on.
   // Scheduling is DEFERRED instead of disabled - see the deferred scheduler
@@ -92538,6 +92691,7 @@ const STRINGS = {
     mq_survival_over:'Out of lives',
     metro_ramp_presets:'RAMP PRESETS',
     ramp_click_head:'CLICK', ramp_groove_head:'GROOVE',
+    dly_new:'Not played yet', dly_started:'Started', dly_done:'Done', dly_today:'Dailies today', dly_count:'{a} of {b} done', dly_run:'Daily played {n} days in a row', dly_dots:'Dots show dailies done. All four turn gold.', pm_best:'best: {n}', pm_pbest:'★ personal best',
     pm_day_streak:'day streak', pm_achievements:'Achievements',
     pm_practice_history:'Practice History', pm_problem_areas:'Problem areas', pm_all_time:'All time', pm_of_right:'{c} of {n} right', pm_vs_last_week:'vs last week', pm_practiced_week:'practiced this week', pm_time_only:'This exercise has no right or wrong answers, so the bars show time.', pm_missed_n:'missed {n}',
     pm_last_week:'LAST WEEK', pm_weeks_ago:'{n} WEEKS AGO',
@@ -93748,6 +93902,7 @@ const STRINGS = {
     mq_survival_over:'Vite finite',
     metro_ramp_presets:'PRESET RAMPA',
     ramp_click_head:'CLICK', ramp_groove_head:'GROOVE',
+    dly_new:'Da giocare', dly_started:'Iniziata', dly_done:'Fatta', dly_today:'Sfide di oggi', dly_count:'{a} di {b} fatte', dly_run:'Sfida giocata per {n} giorni di fila', dly_dots:'I puntini sono le sfide completate. Con tutte e quattro diventano oro.', pm_best:'record: {n}', pm_pbest:'★ record personale',
     pm_day_streak:'giorni consecutivi', pm_achievements:'Obiettivi',
     pm_practice_history:'Cronologia esercizi', pm_problem_areas:'Punti deboli', pm_all_time:'Sempre', pm_of_right:'{c} corrette su {n}', pm_vs_last_week:'rispetto alla scorsa settimana', pm_practiced_week:'di pratica questa settimana', pm_time_only:'Questo esercizio non ha risposte giuste o sbagliate, quindi le barre mostrano il tempo.', pm_missed_n:'{n} errori',
     pm_last_week:'SETTIMANA SCORSA', pm_weeks_ago:'{n} SETTIMANE FA',
@@ -100255,6 +100410,8 @@ function progRenderModal() {
   document.getElementById('pmXpText').textContent =
     t('pm_xp_to_lv').replace('{a}', into).replace('{b}', span).replace('{lv}', progState.level + 1);
 
+  dlyRenderProgress();
+
   // Render streak block
   const streakBlock = document.getElementById('pmStreakBlock');
   if (streakBlock) {
@@ -100264,7 +100421,7 @@ function progRenderModal() {
     const scEl = document.getElementById('pmStreakCount');
     const sbEl = document.getElementById('pmStreakBest');
     if (scEl) scEl.textContent = sc;
-    if (sbEl) sbEl.textContent = sl > sc ? `best: ${sl}` : (sl === sc && sc > 1 ? '★ personal best' : '');
+    if (sbEl) sbEl.textContent = sl > sc ? t('pm_best').replace('{n}', sl) : (sl === sc && sc > 1 ? t('pm_pbest') : '');
   }
 
   // Sync haptics toggle
@@ -137950,6 +138107,7 @@ function mqClose() {
   if (MQ.timerInterval) clearInterval(MQ.timerInterval);
   mqAmbStop();
   document.getElementById('mqModal').classList.remove('active');
+  dlyRefresh();   // the quiz covers the Games cards without hiding them
   document.body.classList.remove('mq-open');
   document.body.style.overflow = '';
 }
@@ -146328,7 +146486,9 @@ document.addEventListener('DOMContentLoaded', function(){ mqRenderSheetPackGrid(
       if (open[key]) cls += ' p';
       if (key === todayKey) cls += ' t';
       else if (key > todayKey) cls += ' f';
-      h += '<div class="' + cls + '" style="--i:' + cells + '">' + d + '</div>';
+      // One dot for each daily finished that day; all of them turn gold.
+      var dl = (progState.dailyLog && progState.dailyLog[key]) || [], dn = Math.min(dl.length, DLY_GAMES.length);
+      h += '<div class="' + cls + '" style="--i:' + cells + '">' + d + (dn ? '<span class="ss-dl' + (dn === DLY_GAMES.length ? ' all' : '') + '">' + new Array(dn + 1).join('<u></u>') + '</span>' : '') + '</div>';
     }
     for (; cells < 42; cells++) h += '<div class="ss-d"></div>';
     return h;
@@ -146337,7 +146497,7 @@ document.addEventListener('DOMContentLoaded', function(){ mqRenderSheetPackGrid(
     var now = new Date(), isCur = (calY === now.getFullYear() && calM === now.getMonth());
     return '<div class="ss-cal"><div class="ss-ch"><div class="ss-mn"><button type="button" class="ss-nav" id="ssPrev" aria-label="' + esc(T('ss_prev', 'Previous month')) + '">‹</button><span id="ssMonth">' + esc(monthName()) +
       '</span><button type="button" class="ss-nav" id="ssNext" aria-label="' + esc(T('ss_next_m', 'Next month')) + '"' + (isCur ? ' disabled' : '') + '>›</button></div>' +
-      '<div class="ss-lg">● ' + esc(T('ss_legend', 'Days you opened')) + '</div></div><div class="ss-gridwrap"><div class="ss-grid" id="ssGrid">' + gridHTML(open) + '</div></div></div>';
+      '<div class="ss-lg">● ' + esc(T('ss_legend', 'Days you opened')) + '</div></div><div class="ss-gridwrap"><div class="ss-grid" id="ssGrid">' + gridHTML(open) + '</div></div>' + (typeof isPro === 'function' && isPro() ? '<div class="ss-dln">' + esc(T('dly_dots', 'Dots show dailies done. All four turn gold.')) + '</div>' : '') + '</div>';
   }
 
   function achInfo() {
