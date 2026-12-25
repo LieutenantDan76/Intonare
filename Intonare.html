@@ -35934,7 +35934,7 @@ try {
         <span id="chordleDiffLabel">MEDIUM</span>
         <span style="opacity:.4;font-size:8px">›</span>
       </button>
-      <button onclick="chordleNewGame(chordleDiff,chordleCustom)" title="New progression" style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:transparent;border:1.5px solid var(--border);color:var(--text-dim);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1" onmouseenter="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">↺</button>
+      <button id="chordleNewTopBtn" onclick="chordleNewGame(chordleDiff,chordleCustom)" title="New progression" style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:transparent;border:1.5px solid var(--border);color:var(--text-dim);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1" onmouseenter="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">↺</button>
       <div style="flex:1"></div>
       <button id="chordlePlayBtn" onclick="chordlePlay()" style="border-radius:100px;padding:0;font-size:17px;cursor:pointer;width:56px;height:46px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;border-width:1.5px;border-style:solid;background:transparent">▶︎</button>
       <button id="chordleSubmitBtn" onclick="chordleSubmit()" style="width:88px;height:46px;border:none;border-radius:100px;font-size:10px;font-weight:700;letter-spacing:2px;cursor:default;font-family:inherit;transition:all .2s;opacity:.35;background:var(--surface);color:var(--muted);flex-shrink:1;min-width:72px" data-i18n="chordle_submit">SUBMIT</button>
@@ -36066,7 +36066,7 @@ try {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>
         <span data-i18n="diadle_root">ROOT</span>
       </button>
-      <button onclick="diadleNewGame(diadleDiff)" title="new melody" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;height:46px;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;border:1.5px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));color:var(--text-dim);font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 5px rgba(0,0,0,.3)" onmouseenter="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">
+      <button id="diadleNewTopBtn" onclick="diadleNewGame(diadleDiff)" title="new melody" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;height:46px;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;border:1.5px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));color:var(--text-dim);font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 5px rgba(0,0,0,.3)" onmouseenter="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         <span data-i18n="diadle_new">NEW</span>
       </button>
@@ -55982,15 +55982,26 @@ const TOURS = {
       bodyIt: 'Chordle, Diadle, T\u00f3nale e Quiz Musicale hanno una <strong>sfida giornaliera</strong>, nuova a mezzanotte. Sulle loro schede ' + ic('new') + ' vuol dire da giocare, ' + ic('started') + ' iniziata e ' + ic('done') + ' fatta. Il numero qui conta quante ne hai finite oggi.' }]);
   } });
 })();
+// True when a game was already running as the tour opened. The tour then only points at things and
+// leaves the board alone; without this, Chordle and Diadle were reset by their own tour.
+var _tourOwnGame = {};
+function _tourKeepsGame(key, i, game) {
+  if (_tourOwnGame[key] === undefined) _tourOwnGame[key] = !!game;
+  var keep = _tourOwnGame[key];
+  if (i < 0) delete _tourOwnGame[key];
+  return keep;
+}
 var TOUR_NAV = {
   interval:   function (i) { if (i === 2) ivOpenSettings(); else ivCloseSettings(); },
   chords:     function (i) { if (i === 2) ceOpenPool(); else ceClosePool(); },
   poly:       function (i) { prSetTab(i <= 1 ? 'listen' : 'practice'); },
   chordle:    function (i) {
+    if (_tourKeepsGame('chordle', i, chordleProg)) return;
     if (i >= 0 && i !== 3) { if (!chordleProg) chordleNewGame(chordleDiff === 'custom' ? 'easy' : (chordleDiff || 'easy')); }
     else { chordleStop(); chordleInit(); }
   },
   diadle:     function (i) {
+    if (_tourKeepsGame('diadle', i, diadlePuzzle)) return;
     if (i >= 1) { if (!diadlePuzzle) diadleNewGame(diadleDiff || 'easy'); if (diadleAutoPlayTO) { clearTimeout(diadleAutoPlayTO); diadleAutoPlayTO = null; } diadleStopDrone(); }
     else { diadleStop(); diadleInit(); }
   },
@@ -56233,12 +56244,12 @@ Object.assign(TOURS, {
       bodyIt:'<strong>Riascolta</strong> la melodia quante volte vuoi, scegli un grado per ogni nota, poi <strong>Conferma</strong> per bloccare il tentativo.' },
     { selector:'#diadleSubmitBtn', previewSelector:'#diadleBoard',
       title:'Color Code', titleIt:'Codice Colore',
-      body:'Green = right degree in the right spot, yellow = degree appears elsewhere in the melody, gray = not in this melody. Same rules as Wordle.',
-      bodyIt:'Verde = grado giusto al posto giusto, giallo = il grado compare altrove nella melodia, grigio = non in questa melodia. Stesse regole di Wordle.' },
+      body:'Green is the right degree in the right spot. Yellow is in the melody, in another spot. Blue is the right number with the wrong accidental, like 3 when the answer is \u266d3. Gray is wrong.',
+      bodyIt:'Verde: grado giusto al posto giusto. Giallo: c\u2019\u00e8 nella melodia, in un altro punto. Blu: numero giusto ma alterazione sbagliata, per esempio 3 quando la risposta \u00e8 \u266d3. Grigio: sbagliato.' },
     { selector:'#diadleDiffBtn', previewSelector:'#diadleDiffBtn',
       title:'Difficulty', titleIt:'Difficolt\u00e0',
-      body:'On Easy the root note drones under the whole melody as a constant reference. Medium plays it once at the start. Hard plays the melody alone.',
-      bodyIt:'In Facile la fondamentale suona come bordone sotto tutta la melodia. Medio la suona una volta all\u2019inizio. Difficile suona solo la melodia.' },
+      body:'On Easy the root hums under the whole melody. On Medium, tap <strong>ROOT</strong> to hear it again any time. On Hard it plays once, at the start. In the daily you can always hear it again, whatever the level.',
+      bodyIt:'In Facile la tonica resta in sottofondo per tutta la melodia. In Medio tocca <strong>TONICA</strong> per risentirla quando vuoi. In Difficile suona una volta sola, all\u2019inizio. Nella sfida giornaliera puoi sempre risentirla, a qualsiasi livello.' },
   ],
   tonale: [
     { selector:'#tonaleDailyBtn', previewSelector:'#tonaleDailyBtn',
@@ -86720,6 +86731,13 @@ function ceStop() {
 
 // ── Data ────────────────────────────────────────
 const CHORDLE_DIFFS = ['easy','medium','hard','vhard'];
+// XP for a solved Chordle or Diadle. Fewer guesses pay more, and so does a harder level: Easy 22 for a
+// first try, Medium 28, Hard 35, Very Hard 44. A custom Chordle pays like Easy, because its settings can
+// make it as simple as you like.
+const PUZZLE_XP_MULT = { easy: 1, medium: 1.25, hard: 1.6, vhard: 2 };
+function puzzleXp(guesses, diff) {
+  return Math.round(Math.max(8, 25 - guesses * 3) * (PUZZLE_XP_MULT[diff] || 1));
+}
 const CHORDLE_DIFF = {
   easy:  { labelKey:'chordle_diff_easy',   color:'#34d399', maxGuesses:6 },
   medium:{ labelKey:'chordle_diff_medium', color:'#f59e0b', maxGuesses:5 },
@@ -87002,6 +87020,7 @@ var chordlePFlat = false; // chromatic ♭ prefix on card 2
 var chordlePCard = 1;     // active card: 1 | 2
 var chordleGameState = 'playing';
 var chordleIsDaily = false;     // true when playing the date-seeded daily
+var chordleDailyKey = null;    // date of the daily on screen
 var chordlePlaying = false;
 var chordlePulseIdx = -1;
 var chordleArp = false;
@@ -87100,7 +87119,7 @@ function chordleDailySave(o) {
 }
 function chordleDailyDate() {
   var d = new Date();
-  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  return d.toLocaleDateString(progState.lang==='it'?'it-IT':'en-US',{month:'short',day:'numeric'});
 }
 // Deterministic seeded pick from an array
 function chordleSeededPick(rng, arr) { return arr[Math.floor(rng()*arr.length)]; }
@@ -87115,7 +87134,7 @@ function chordleStartDaily() {
   var diffPool = ['easy','easy','medium','medium','medium','hard'];
   var diff = chordleSeededPick(rng, diffPool);
   chordleDiff = diff;
-  chordleIsDaily = true;
+  chordleIsDaily = true; chordleDailyKey=todayStr();
   // deterministic progression from the seeded pool for that difficulty
   var pool = (CHORDLE_PROGRESSIONS[diff]||CHORDLE_PROGRESSIONS.medium);
   chordleProg = chordleSeededPick(rng, pool);
@@ -87142,7 +87161,7 @@ function chordleStartDaily() {
   chordleApplyRootHint();
   // header tagline -> DAILY
   var tag=document.getElementById('headerTagline');
-  if (tag && currentExercise==='chordle') { tag.textContent = t('chordle_daily')+' · '+chordleDailyDate(); tag.style.color=''; }
+  if (tag && currentExercise==='chordle') { var _ct=t('chordle_daily')+' \u00b7 '+chordleDailyDate(); tag.dataset.len=_ct.length>=14?'long':_ct.length>=9?'medium':'short'; tag.textContent=_ct; tag.style.color=''; }
   hapticLight();
   // Ready? 3 2 1, then the progression. Same as Tonale, and the same whether you
   // tapped "Daily" yourself or arrived from a shared link.
@@ -87156,7 +87175,7 @@ function chordleResumeDaily(ip) {
   var diffPool = ['easy','easy','medium','medium','medium','hard'];
   var diff = chordleSeededPick(rng, diffPool);
   chordleDiff = diff;
-  chordleIsDaily = true;
+  chordleIsDaily = true; chordleDailyKey=todayStr();
   var pool = (CHORDLE_PROGRESSIONS[diff]||CHORDLE_PROGRESSIONS.medium);
   chordleProg = chordleSeededPick(rng, pool);
   chordleLastProgId = chordleProg.id;
@@ -87185,7 +87204,7 @@ function chordleResumeDaily(ip) {
   chordleUpdateDiffBtn(); chordleUpdateArpBtn(); chordleUpdateSpeedBtn(); chordleUpdatePlayBtn();
   chordleApplyRootHint();
   var tag=document.getElementById('headerTagline');
-  if (tag && currentExercise==='chordle') { tag.textContent = t('chordle_daily')+' \u00b7 '+chordleDailyDate(); tag.style.color=''; }
+  if (tag && currentExercise==='chordle') { var _ct=t('chordle_daily')+' \u00b7 '+chordleDailyDate(); tag.dataset.len=_ct.length>=14?'long':_ct.length>=9?'medium':'short'; tag.textContent=_ct; tag.style.color=''; }
   hapticLight();
   // brief replay: re-reveal the stored rows one by one for a "resuming" feel
   chordleReplayResume();
@@ -87348,7 +87367,7 @@ function chordleSaveDailyProgress() {
   if (!chordleIsDaily || chordleGameState!=='playing') return;
   var st = chordleDailyLoad();
   st.dailyInProgress = {
-    date:    todayStr(),
+    date:    chordleDailyKey || todayStr(),
     progId:  chordleProg ? chordleProg.id : null,
     diff:    chordleDiff,
     guesses: chordleGuesses.map(function(g){ return { chords:g.chords.slice(), scores:g.scores.slice() }; })
@@ -87364,7 +87383,7 @@ function chordleClearDailyProgress() {
 function chordleRecordDaily() {
   var won = chordleGameState==='won';
   var st = chordleDailyLoad();
-  st.lastDaily = todayStr();
+  st.lastDaily = chordleDailyKey || todayStr();
   st.lastDailyWon = won;
   st.lastDailyGuesses = chordleGuesses.length;
   st.lastDailyDiff = chordleDiff;
@@ -87382,7 +87401,7 @@ function chordleRecordDaily() {
 // Re-show the stored daily result (one-shot: no replay).
 // Restores the real board with the player's actual guesses and replays the chords.
 function chordleShowDailyResult(st) {
-  chordleIsDaily = true;
+  chordleIsDaily = true; chordleDailyKey=st.lastDaily||todayStr();
   chordleGameState = st.lastDailyWon ? 'won' : 'lost';
   chordleDiff = st.lastDailyDiff || chordleDiff;
 
@@ -87423,7 +87442,7 @@ function chordleShowDailyResult(st) {
 
   // header tagline
   var tag=document.getElementById('headerTagline');
-  if (tag && currentExercise==='chordle'){ tag.textContent = t('chordle_daily')+' · '+chordleDailyDate(); tag.style.color=''; }
+  if (tag && currentExercise==='chordle'){ var _ct=t('chordle_daily')+' \u00b7 '+chordleDailyDate(); tag.dataset.len=_ct.length>=14?'long':_ct.length>=9?'medium':'short'; tag.textContent=_ct; tag.style.color=''; }
 
   // ── Replay the progression's chords on entry ──
   setTimeout(function(){ chordlePlay(); }, 350);
@@ -87500,6 +87519,7 @@ var TONALE_NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
 var tonaleMode = null;        // active mode object
 var tonaleIsDaily = false;
+var tonaleDailyKey = null;     // date of the daily on screen
 var tonaleTargets = [];       // array of target freqs (Hz) for the session
 var tonaleRound = 0;          // 0-based
 var tonaleScores = [];        // per-round points (0-10)
@@ -88148,7 +88168,7 @@ function tonaleSubmit() {
 function tonaleSaveDailyProgress() {
   var st = tonaleLoad();
   st.dailyInProgress = {
-    date: todayStr(),
+    date: tonaleDailyKey || todayStr(),
     round: tonaleRound + 1,            // next round to play (0-based count = scores length)
     targets: tonaleTargets.slice(),
     scores: tonaleScores.slice(),
@@ -88380,14 +88400,14 @@ function tonaleFinish() {
   // record daily completion (one-shot)
   if (tonaleIsDaily) {
     var st = tonaleLoad();
-    st.lastDaily = todayStr();
+    st.lastDaily = tonaleDailyKey || todayStr();
     st.lastDailyScore = rounded;
     st.lastDailySquares = tonaleSquares();
     st.lastDailyGuesses = tonaleGuesses.map(function(g){ return { target:g.target, guess:g.guess, pts:g.pts }; });
     st.lastDailyTargets = tonaleTargets.slice();
     st.dailyInProgress = null;  // completed: clear resume state
     tonaleSaveState(st);
-    try { markDailyChallengeDone(); } catch(e) {}
+    try { markDailyChallengeDone(tonaleDailyKey); } catch(e) {}
   }
   tonaleShowFinal(rounded);
   try { checkAchievements(); } catch(e){}
@@ -88483,7 +88503,7 @@ function tonaleShareText() {
 }
 function tonaleDateLabel() {
   var d = new Date();
-  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  return d.toLocaleDateString(progState.lang==='it'?'it-IT':'en-US',{month:'short',day:'numeric'});
 }
 function tonaleShareFeedback() {
   var b=document.getElementById('tonaleShareBtn');
@@ -88551,6 +88571,7 @@ function tonalePlayAgain() {
 function tonaleStartMode(modeKey, isDaily) {
   tonaleMode = TONALE_MODES[modeKey];
   tonaleIsDaily = !!isDaily;
+  tonaleDailyKey = isDaily ? todayStr() : null;
   tonaleRound = 0;
   tonaleScores = [];
   tonaleGuesses = [];
@@ -88645,6 +88666,7 @@ function tonaleStartDaily() {
 function tonaleResumeDaily(ip) {
   tonaleMode = TONALE_MODES.medium;
   tonaleIsDaily = true;
+  tonaleDailyKey = todayStr();
   tonaleTargets = ip.targets.slice();
   tonaleScores = ip.scores.slice();
   tonaleGuesses = (ip.guesses||[]).map(function(g){ return { target:g.target, guess:g.guess, pts:g.pts }; });
@@ -88843,7 +88865,7 @@ function chordleRenderDiffPicker() {
   var _dailyLabel = _done ? t('chordle_daily_view') : t('chordle_play_daily');
   var _dailySub = _done
     ? (t('chordle_daily_done') + (_ds.lastDailyGuesses!=null ? ('  '+(_ds.lastDailyWon?_ds.lastDailyGuesses+'/'+_ds.lastDailyMaxG:'X/'+_ds.lastDailyMaxG)) : ''))
-    : t('chordle_daily_ready');
+    : t(dlyState('chordle')==='started'?'rr_resume':'chordle_daily_ready');
   html+='<button onclick="chordleStartDaily()" style="background:linear-gradient(135deg,var(--accent),var(--accent-soft));color:#000;border:none;border-radius:16px;padding:15px 0;width:100%;font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;font-family:inherit">'
     +'<span>'+_dailyLabel+'</span>'
     +'<span style="display:block;font-size:9px;font-weight:600;letter-spacing:1px;opacity:.7;margin-top:3px">'+_dailySub+'</span>'
@@ -88924,6 +88946,7 @@ function diffColorFor(c) {
   return c;
 }
 function chordleUpdateDiffBtn() {
+  dlyLockControls('chordle', chordleIsDaily, chordleGameState);
   var btn = document.getElementById('chordleDiffBtn');
   var lbl = document.getElementById('chordleDiffLabel');
   if (!btn||!lbl) return;
@@ -89230,7 +89253,7 @@ function chordleRenderDots(maxG) {
   }
   el.innerHTML=html;
   if (lbl){
-    if (chordleGameState==='playing') lbl.textContent=(maxG-chordleGuesses.length)+' OF '+maxG;
+    if (chordleGameState==='playing') lbl.textContent=(maxG-chordleGuesses.length)+(progState.lang==='it'?' DI ':' OF ')+maxG;
     else if (chordleGameState==='won') lbl.textContent='✓ DONE';
     else lbl.textContent='✕ OVER';
   }
@@ -89306,7 +89329,7 @@ function chordleRenderEndState() {
   var won=chordleGameState==='won';
   var perfect=won&&chordleGuesses.length===1;
   titleEl.style.color=won?diffColorFor('#22c55e'):diffColorFor('#ef4444');
-  titleEl.textContent=perfect?'✦ FIRST TRY!':won?('✓ SOLVED IN '+chordleGuesses.length+(chordleGuesses.length===1?' GUESS':' GUESSES')):'✕ OUT OF GUESSES';
+  titleEl.textContent=perfect?t('game_first'):t(won?'game_solved_in':'game_out_full').replace('{n}',chordleGuesses.length);
   nameEl.style.color=won?diffColorFor('#22c55e'):diffColorFor('#ef4444'); nameEl.style.opacity='0.78'; nameEl.textContent=chordleProg.name;
   if (endEl){
     endEl.style.background=won
@@ -89323,11 +89346,11 @@ function chordleRenderEndState() {
     } else revEl.innerHTML='';
   }
   var newBtn=document.getElementById('chordleNewBtn');
-  if (newBtn) newBtn.textContent=chordleDiff==='custom'?'NEW GENERATED  ↺':'NEW PROGRESSION  ↺';
+  if (newBtn) newBtn.textContent=t('chordle_new_prog');
   // ── Daily: record one-shot result, show Share, hide replay ──
   if (chordleIsDaily) {
     chordleRecordDaily();
-    try { markDailyChallengeDone(); } catch(e) {}
+    try { markDailyChallengeDone(chordleDailyKey); } catch(e) {}
     if (titleEl) titleEl.textContent = t('chordle_daily')+' · '+(won?('✓ '+chordleGuesses.length+'/'+(CHORDLE_DIFF[chordleDiff]||CHORDLE_DIFF.medium).maxGuesses):'✕');
     chordleDailyEnsureShareBtn(true);
   } else {
@@ -89901,7 +89924,7 @@ function chordleSubmit() {
     var guesses=chordleGuesses.length;
     if (!chordleStats.bestGuesses||guesses<chordleStats.bestGuesses) chordleStats.bestGuesses=guesses;
     hapticCorrect(); playCueCorrect();
-    progAddXp(Math.max(8, 25 - guesses*3)); // more XP for fewer guesses; a puzzle is minutes, not seconds
+    progAddXp(puzzleXp(guesses, chordleDiff));
     var _cs=progGet('chordle');
     var _isHard=chordleDiff==='hard'||chordleDiff==='vhard';
     var _isVhard=chordleDiff==='vhard';
@@ -89951,6 +89974,7 @@ function chordleSubmit() {
     else chordleClearDailyProgress();   // finished: drop in-progress so it can't resume
   }
   chordleRender();
+  if (chordleGameState!=='playing') chordleUpdateDiffBtn();   // the daily is over: unlock the other games
 }
 
 // ── end Chordle ──────────────────────────────────
@@ -89990,6 +90014,23 @@ function diadlePool(diff) {
 }
 // Note names for popup (sharp spelling), keyed by pitch class
 const DIADLE_NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+// The answer spelled the way a musician writes it: a flat third above C is E♭, not D♯. Picks the name for
+// the root that needs the fewest odd spellings. Returns { root, notes }.
+function diadleSpell(p) {
+  var L='CDEFGAB', PC=[0,2,4,5,7,9,11], rp=((p.root%12)+12)%12, best=null;
+  for (var li=0; li<7; li++) for (var ra=-1; ra<=1; ra++) {
+    if ((PC[li]+ra+12)%12!==rp) continue;
+    var cost=ra?(ra<0?0.5:0.6):0, out=[]; if (/^(E♯|B♯|C♭|F♭)$/.test(L[li]+(ra>0?'♯':ra<0?'♭':''))) cost+=50;
+    p.degIds.forEach(function(id,i){
+      var d=diadleDeg(id), n=(id==='TT')?4:d.deg, k=(li+n-1)%7, pc=(rp+d.st)%12, a=((pc-PC[k]+18)%12)-6;
+      if (Math.abs(a)>1) { cost+=6; out.push(diadleNoteName(p.notes[i])); return; }
+      var nm=L[k]+(a>0?'♯':a<0?'♭':''); if (/^(E♯|B♯|C♭|F♭)$/.test(nm)) cost+=1;
+      out.push(nm);
+    });
+    if (!best||cost<best.cost) best={ cost:cost, root:L[li]+(ra>0?'♯':ra<0?'♭':''), notes:out };
+  }
+  return best;
+}
 function diadleNoteName(midi){ return DIADLE_NOTE_NAMES[((midi%12)+12)%12]; }
 // Puzzle "names" for share/flavor
 const DIADLE_GEN_NAMES = ['Tonal Sketch','Degree Study','Anchored Line','Scale Walk','Melodic Cell','Tonic Field','Interval Map','Free Phrase'];
@@ -90006,6 +90047,7 @@ var diadlePlayedThisGame = false;
 var diadleFireworkShown = false;
 var diadleGameState = 'playing';
 var diadleIsDaily = false;
+var diadleDailyKey = null;     // date of the daily on screen; past midnight it is no longer today
 var diadlePlaying = false;
 var diadlePulseIdx = -1;
 var diadlePlayTimers = [];
@@ -90020,12 +90062,35 @@ var DIADLE_SPEED = {
   swift: { bpm:104, sustainPct:0.68 },
 };
 var DIADLE_SPEED_ORD = ['slow','med','fast','swift'];
-var DIADLE_MAX_ROWS = 6;
 var diadlePickerOpen = false;
 
 // ── Helpers ──────────────────────────────────────
 function diadleRand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-function diadleRootMode(diff){ return (DIADLE_DIFF[diff]||DIADLE_DIFF.easy).rootMode; }
+// Hard plays the root once. That is a fair deal when you chose Hard, and there is always another melody.
+// The daily picks the level for you and gives one try, so there the root can always be heard again.
+// The same goes for a finished game, where hearing it is how you learn from the answer.
+function diadleRootMode(diff){
+  var m=(DIADLE_DIFF[diff]||DIADLE_DIFF.easy).rootMode;
+  return (m==='once'&&(diadleIsDaily||diadleGameState!=='playing')) ? 'button' : m;
+}
+// A daily that is still being played: no new melody and no other level until it is over.
+function dlyLockControls(prefix, isDaily, state) {
+  var lock=isDaily&&state==='playing';
+  var cf=document.getElementById(prefix+'CfgBtn'); if (cf) cf.style.display=lock?'none':'inline-flex';   // Chordle: the gear starts a custom game
+  var nb=document.getElementById(prefix+'NewTopBtn'), db=document.getElementById(prefix+'DiffBtn');
+  if (nb) nb.style.display=lock?'none':'flex';
+  if (db) {
+    db.style.pointerEvents=lock?'none':''; db.setAttribute('aria-disabled',lock?'true':'false');
+    db.querySelectorAll('span').forEach(function(s){ if (/^[▾‹›]$/.test(s.textContent.trim())) s.style.display=lock?'none':''; });
+  }
+}
+// Stop the melody (not the drone), so a tapped note or the root is heard on its own.
+function diadleHaltPlayback(){
+  diadlePlayTimers.forEach(clearTimeout); diadlePlayTimers=[];
+  if (diadleAutoPlayTO){ clearTimeout(diadleAutoPlayTO); diadleAutoPlayTO=null; }
+  diadleKillVoices();
+  if (diadlePlaying){ diadlePlaying=false; diadlePulseIdx=-1; diadleSetStatus(''); diadleUpdatePlayBtn(); diadleRender(); }
+}
 // Whole-row scorer (Wordle-style): green > yellow(present elsewhere, dup-counted) > blue(right degree, wrong quality) > gray
 function diadleScoreRow(guessArr, ansArr) {
   var n=ansArr.length;
@@ -90183,6 +90248,7 @@ function diadleStartDrone(rootMidi) {
       oscs.push(o);
     });
     diadleDroneNodes={ oscs:oscs, gain:g, ctx:ctx };
+    diadleUpdateRootBtn();
   } catch(e) {}
 }
 function diadleStopDrone() {
@@ -90195,11 +90261,13 @@ function diadleStopDrone() {
     d.oscs.forEach(function(o){ try{o.stop(t+0.22);}catch(e){} });
   } catch(e) {}
   diadleDroneNodes=null;
+  diadleUpdateRootBtn();
 }
 // Rehear the root on demand (button). Short, clear.
-var diadleRootFlashTO=null;
+var diadleRootFlashTO=null, diadleEndHideTO=0;
 function diadlePlayRoot() {
   if (!diadlePuzzle||diadleRootMode(diadleDiff)==='once') return;
+  diadleHaltPlayback();
   var sp=DIADLE_SPEED[diadleSpeed]||DIADLE_SPEED.med;
   var beat=60/sp.bpm, hold=beat*sp.sustainPct, rel=Math.min(0.18,(beat-hold)*0.75);
   var dur=Math.max(hold*1.3,0.7);
@@ -90239,6 +90307,7 @@ function diadlePlay() {
   // saved game is restored. Every later play is the melody alone.
   var skipRoot=diadleRootMode(diadleDiff)==='once'&&diadlePlayedThisGame;
   diadlePlayedThisGame=true;
+  diadleKillVoices();   // a note tapped just before would sound over the root
   diadlePlaying=true;
   diadleUpdatePlayBtn();
   hapticLight();
@@ -90286,6 +90355,7 @@ function diadlePlay() {
 // Replay a single note (tap a slot). Plays root then that note for context.
 function diadlePlaySlot(idx) {
   if (!diadlePuzzle||idx<0||idx>=diadlePuzzle.notes.length) return;
+  diadleHaltPlayback();
   var sp=DIADLE_SPEED[diadleSpeed]||DIADLE_SPEED.med;
   var beat=60/sp.bpm, hold=beat*sp.sustainPct, rel=Math.min(0.18,(beat-hold)*0.75);
   var t0=getAudio().currentTime+0.04;
@@ -90417,7 +90487,7 @@ function diadleRenderDiffPicker() {
   var _ds=diadleDailyLoad();
   var _done=(_ds.lastDaily===todayStr());
   var _dailyLabel=_done ? t('chordle_daily_view') : t('chordle_play_daily');
-  var _dailySub=_done ? (t('chordle_daily_done')+(_ds.lastDailyGuesses!=null?('  '+(_ds.lastDailyWon?_ds.lastDailyGuesses+'/'+_ds.lastDailyMaxG:'X/'+_ds.lastDailyMaxG)):'')) : t('chordle_daily_ready');
+  var _dailySub=_done ? (t('chordle_daily_done')+(_ds.lastDailyGuesses!=null?('  '+(_ds.lastDailyWon?_ds.lastDailyGuesses+'/'+_ds.lastDailyMaxG:'X/'+_ds.lastDailyMaxG)):'')) : t(dlyState('diadle')==='started'?'rr_resume':'chordle_daily_ready');
   html+='<button onclick="diadleStartDaily()" style="background:linear-gradient(135deg,var(--accent),var(--accent-soft));color:#000;border:none;border-radius:16px;padding:15px 0;width:100%;font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;font-family:inherit">'
     +'<span>'+_dailyLabel+'</span>'
     +'<span style="display:block;font-size:9px;font-weight:600;letter-spacing:1px;opacity:.7;margin-top:3px">'+_dailySub+'</span>'
@@ -90426,6 +90496,7 @@ function diadleRenderDiffPicker() {
   board.innerHTML=html;
 }
 function diadleUpdateDiffBtn() {
+  dlyLockControls('diadle', diadleIsDaily, diadleGameState);
   var btn=document.getElementById('diadleDiffBtn');
   var lbl=document.getElementById('diadleDiffLabel');
   if (!btn||!lbl) return;
@@ -90602,7 +90673,7 @@ function diadleRender() {
   var maxG=(DIADLE_DIFF[diadleDiff]||DIADLE_DIFF.easy).maxGuesses;
   var n=diadlePuzzle.notes.length;
   var html='';
-  for (var i=0;i<DIADLE_MAX_ROWS;i++) {
+  for (var i=0;i<maxG;i++) {
     if (i<diadleGuesses.length) {
       var g=diadleGuesses[i];
       html+=diadleRowEl(g.degs,g.scores,n,true,null,-1,false,false);
@@ -90613,6 +90684,7 @@ function diadleRender() {
     }
   }
   board.innerHTML=html;
+  board.style.paddingBottom=diadleGameState==='playing'?'2px':'190px';   // room to scroll the last rows clear of the result card
   if (diadleRevealRow>=0) { gameRevealRow(board.querySelectorAll('.diadle-guess-row')[diadleRevealRow]); diadleRevealRow=-1; }
   var allFilled=diadleCur.length===n&&diadleCur.every(Boolean);
   var submitBtn=document.getElementById('diadleSubmitBtn');
@@ -90643,8 +90715,8 @@ function diadleRenderDots(maxG) {
   var lbl=document.getElementById('diadleGuessLabel');
   if (!lbl) return;
   if (diadleGameState==='playing') lbl.textContent=t('diadle_guess_of').replace('{n}',diadleGuesses.length+1).replace('{m}',maxG);
-  else if (diadleGameState==='won') lbl.textContent='✓ SOLVED';
-  else lbl.textContent='✕ OUT';
+  else if (diadleGameState==='won') lbl.textContent=t('game_solved');
+  else lbl.textContent=t('game_out');
 }
 
 // ── Picker sheet (scale-degree grid) ─────────────
@@ -90698,7 +90770,7 @@ function diadleRenderSheet() {
   var _diadleDead=diadleRuledOut();
   if (hdr) {
     var _cd=diadleCur[diadleSelSlot];
-    hdr.innerHTML='<span style="font-size:10px;color:var(--muted);letter-spacing:1.5px;white-space:nowrap">SLOT '+(diadleSelSlot+1)+' / '+diadlePuzzle.notes.length+'</span>'
+    hdr.innerHTML='<span style="font-size:10px;color:var(--muted);letter-spacing:1.5px;white-space:nowrap">'+t('diadle_slot').replace('{n}',diadleSelSlot+1).replace('{m}',diadlePuzzle.notes.length)+'</span>'
       +(_cd?'<div class="chp-pop" style="background:color-mix(in srgb,var(--accent) 18%,transparent);border:1.5px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--accent);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700;font-family:\'JetBrains Mono\',monospace">'+_cd+'</div>':'')
       +'<div style="flex:1"></div>'
       +'<button onclick="diadlePlaySlot('+diadleSelSlot+')" title="hear note" style="background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--accent);border-radius:100px;width:36px;height:30px;font-size:13px;cursor:pointer;font-family:inherit">▶︎</button>'
@@ -90745,6 +90817,7 @@ function diadleSubmit() {
   if (diadleGameState!=='playing') return;
   var n=diadlePuzzle.notes.length;
   if (!diadleCur||diadleCur.length!==n||!diadleCur.every(Boolean)) return;
+  diadleHaltPlayback();   // otherwise the melody runs on over the result
   var scores=diadleScoreRow(diadleCur, diadlePuzzle.degIds);
   var won=scores.every(function(s){return s==='correct';});
   diadleGuesses.push({degs:diadleCur.slice(),scores:scores});
@@ -90756,7 +90829,7 @@ function diadleSubmit() {
     var guesses=diadleGuesses.length;
     if (!diadleStats.bestGuesses||guesses<diadleStats.bestGuesses) diadleStats.bestGuesses=guesses;
     hapticCorrect(); playCueCorrect();
-    progAddXp(Math.max(8, 25-guesses*3));
+    progAddXp(puzzleXp(guesses, diadleDiff));
     var _cs=progGet('diadle');
     var _isHard=diadleDiff==='hard';
     progUpdate('diadle',{
@@ -90787,12 +90860,14 @@ function diadleSubmit() {
     else diadleClearDailyProgress();
   }
   diadleRender();
+  if (diadleGameState!=='playing') { diadleUpdateDiffBtn(); diadleUpdateRootBtn(); }
 }
 
 // ── End popup ────────────────────────────────────
 function diadleShowEndPopup() {
   var overlay=document.getElementById('diadleEndOverlay');
   var card=document.getElementById('diadleEndCard');
+  clearTimeout(diadleEndHideTO);   // a hide still on its way would close the new popup
   if (overlay) overlay.style.display='block';
   requestAnimationFrame(function(){ if (card) card.style.transform='translateY(0)'; });
   if (diadleGuesses.length===1&&diadleGameState==='won'&&!diadleFireworkShown) {
@@ -90803,7 +90878,8 @@ function diadleShowEndPopup() {
 function diadleHideEndPopup() {
   var card=document.getElementById('diadleEndCard');
   if (card) card.style.transform='translateY(130%)';
-  setTimeout(function(){ var o=document.getElementById('diadleEndOverlay'); if(o) o.style.display='none'; },420);
+  clearTimeout(diadleEndHideTO);
+  diadleEndHideTO=setTimeout(function(){ var o=document.getElementById('diadleEndOverlay'); if(o) o.style.display='none'; },420);
 }
 function diadleRenderEndState() {
   var titleEl=document.getElementById('diadleEndTitle');
@@ -90813,22 +90889,22 @@ function diadleRenderEndState() {
   var won=diadleGameState==='won';
   var perfect=won&&diadleGuesses.length===1;
   titleEl.style.color=won?diffColorFor('#22c55e'):diffColorFor('#ef4444');
-  titleEl.textContent=perfect?'✦ FIRST TRY!':won?('✓ SOLVED IN '+diadleGuesses.length+(diadleGuesses.length===1?' GUESS':' GUESSES')):'✕ OUT OF GUESSES';
+  titleEl.textContent=perfect?t('game_first'):t(won?'game_solved_in':'game_out_full').replace('{n}',diadleGuesses.length);
   nameEl.style.color=won?diffColorFor('#22c55e'):diffColorFor('#ef4444');
   nameEl.style.opacity='0.78';
   nameEl.textContent=diadlePuzzle.name;
   if (revEl) {
     if (!won) {
       // reveal each degree + its note
-      revEl.innerHTML=diadlePuzzle.degIds.map(function(id,i){
-        var note=diadleNoteName(diadlePuzzle.notes[i]);
+      var sp=diadleSpell(diadlePuzzle);
+      revEl.innerHTML='<span style="border:1px solid var(--border);color:var(--text-soft,var(--muted));border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700">'+t('diadle_root')+' '+getDisplayNote(sp.root)+'</span>'+diadlePuzzle.degIds.map(function(id,i){
+        var note=getDisplayNote(sp.notes[i]);
         var _ok=diffColorFor('#22c55e');
         return '<span style="background:color-mix(in srgb,'+_ok+' 12%,var(--surface));border:1px solid color-mix(in srgb,'+_ok+' 40%,transparent);color:'+_ok+';border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700">'+id+'<span style="opacity:.6;font-weight:400;margin-left:4px">'+note+'</span></span>';
       }).join('');
     } else revEl.innerHTML='';
   }
-  if (diadleIsDaily) {
-    diadleRecordDaily();
+  if (diadleIsDaily) {   // saved in diadleSubmit; this also runs when you only look at the result
     var maxG=(DIADLE_DIFF[diadleDiff]||DIADLE_DIFF.easy).maxGuesses;
     titleEl.textContent=t('chordle_daily')+' · '+(won?('✓ '+diadleGuesses.length+'/'+maxG):'✕');
     diadleDailyEnsureShareBtn(true);
@@ -90859,7 +90935,7 @@ function diadleFirework() {
 // ═══════════════════════════════════════════════
 function diadleDailyLoad(){ try { return JSON.parse(localStorage.getItem('intonare_diadle_daily')||'{}'); } catch(e){ return {}; } }
 function diadleDailySave(o){ try { localStorage.setItem('intonare_diadle_daily', JSON.stringify(o)); } catch(e){} }
-function diadleDailyDate(){ var d=new Date(); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function diadleDailyDate(){ var d=new Date(); return d.toLocaleDateString(progState.lang==='it'?'it-IT':'en-US',{month:'short',day:'numeric'}); }
 function diadleSeededPick(rng,arr){ return arr[Math.floor(rng()*arr.length)]; }
 function diadleSeededGenerate(diff, rng) {
   var conf=DIADLE_DIFF[diff]||DIADLE_DIFF.easy;
@@ -90881,7 +90957,7 @@ function diadleStartDaily() {
   var diffPool=['easy','easy','medium','medium','medium','hard'];
   var diff=diadleSeededPick(rng,diffPool);
   diadleDiff=diff;
-  diadleIsDaily=true;
+  diadleIsDaily=true; diadleDailyKey=todayStr();
   diadleStopDrone();
   diadlePuzzle=diadleSeededGenerate(diff,rng);
   diadleLastSig=null;
@@ -90914,7 +90990,7 @@ function diadleResumeDaily(ip) {
   var diffPool=['easy','easy','medium','medium','medium','hard'];
   var diff=diadleSeededPick(rng,diffPool);
   diadleDiff=diff;
-  diadleIsDaily=true;
+  diadleIsDaily=true; diadleDailyKey=todayStr();
   diadleStopDrone();
   diadlePuzzle=diadleSeededGenerate(diff,rng);
   diadleLastSig=null;
@@ -90962,7 +91038,7 @@ function diadleReplayResume() {
 }
 function diadleDailySquares() {
   return diadleGuesses.map(function(g){
-    return g.scores.map(function(s){ return s==='correct'?'🟩':(s==='sizeonly'?'🟨':'⬛'); }).join('');
+    return g.scores.map(function(s){ return s==='correct'?'🟩':s==='present'?'🟨':s==='sizeonly'?'🟦':'⬛'; }).join('');
   }).join('\n');
 }
 function diadleDailyShareText() {
@@ -91008,7 +91084,7 @@ function diadleSaveDailyProgress() {
   if (!diadleIsDaily || diadleGameState!=='playing') return;
   var st = diadleDailyLoad();
   st.dailyInProgress = {
-    date:    todayStr(),
+    date:    diadleDailyKey || todayStr(),
     diff:    diadleDiff,
     guesses: diadleGuesses.map(function(g){ return { degs:g.degs.slice(), scores:g.scores.slice() }; })
   };
@@ -91021,7 +91097,7 @@ function diadleClearDailyProgress() {
 function diadleRecordDaily() {
   var won=diadleGameState==='won';
   var st=diadleDailyLoad();
-  st.lastDaily=todayStr();
+  st.lastDaily=diadleDailyKey || todayStr();
   st.lastDailyWon=won;
   st.lastDailyGuesses=diadleGuesses.length;
   st.lastDailyDiff=diadleDiff;
@@ -91031,10 +91107,10 @@ function diadleRecordDaily() {
   st.lastDailyHistory=diadleGuesses.map(function(g){ return {degs:g.degs.slice(),scores:g.scores.slice()}; });
   diadleDailySave(st);
   // Diadle was the one daily that never counted toward the daily streak.
-  try { markDailyChallengeDone(); } catch(e) {}
+  try { markDailyChallengeDone(diadleDailyKey); } catch(e) {}
 }
 function diadleShowDailyResult(st) {
-  diadleIsDaily=true;
+  diadleIsDaily=true; diadleDailyKey=st.lastDaily||todayStr();
   diadleGameState=st.lastDailyWon?'won':'lost';
   var rng=intonareMulberry(intonareDailySeed('diadle'));
   var diffPool=['easy','easy','medium','medium','medium','hard'];
@@ -91714,11 +91790,12 @@ function _drainLaunchCelebrations() {
 // (Chordle / Tónale / Quiz). Distinct from progState.streak (app-open streak).
 // Called once per daily completion; first completion of a given day advances the
 // streak, later completions that same day are no-ops. A skipped day resets it.
-function markDailyChallengeDone() {
+// day: the date of the puzzle. A daily finished after midnight still counts for the day it belongs to.
+function markDailyChallengeDone(day) {
   dlySyncLog(); dlyRefresh();   // every finished daily, not only the first of the day
   if (!progState.dailyChallengeStreak) progState.dailyChallengeStreak = { count: 0, lastDate: null, longest: 0 };
   const dc = progState.dailyChallengeStreak;
-  const today = todayStr();
+  const today = day || todayStr();
   if (dc.lastDate === today || (dc.lastDate && dc.lastDate > today)) return; // already counted a daily today
   if (!dc.lastDate) {
     dc.count = 1;
@@ -93835,6 +93912,7 @@ const STRINGS = {
     prog_tempo_label:'TEMPO', prog_groove_vol_label:'GROOVE VOL', prog_drum_vol_label:'DRUM VOL',
     // Chordle
     chordle_title:'CHORDLE', chordle_submit:'SUBMIT', chordle_diff_custom:'CUSTOM',
+    game_first:'✦ FIRST TRY!', game_solved_in:'✓ SOLVED IN {n} GUESSES', game_out_full:'✕ OUT OF GUESSES', game_solved:'✓ SOLVED', game_out:'✕ OUT', diadle_slot:'NOTE {n} / {m}',
     diadle_title:'DIADLE', diadle_new_melody:'NEW MELODY ↺',
     diadle_diff_easy:'EASY', diadle_diff_medium:'MEDIUM', diadle_diff_hard:'HARD',
     diadle_choose_diff:'CHOOSE DIFFICULTY', diadle_pick_degree:'WHICH SCALE DEGREE?',
@@ -95122,6 +95200,7 @@ const STRINGS = {
     prog_tempo_label:'TEMPO', prog_groove_vol_label:'VOL GROOVE', prog_drum_vol_label:'VOL BATTERIA',
     // Chordle
     chordle_title:'CHORDLE', chordle_submit:'INVIA', chordle_diff_custom:'PERSONALIZZATO',
+    game_first:'✦ AL PRIMO COLPO!', game_solved_in:'✓ RISOLTO IN {n} TENTATIVI', game_out_full:'✕ TENTATIVI FINITI', game_solved:'✓ RISOLTO', game_out:'✕ FINITO', diadle_slot:'NOTA {n} / {m}',
     diadle_title:'DIADLE', diadle_new_melody:'NUOVA MELODIA ↺',
     diadle_diff_easy:'FACILE', diadle_diff_medium:'MEDIO', diadle_diff_hard:'DIFFICILE',
     diadle_choose_diff:'SCEGLI DIFFICOLTÀ', diadle_pick_degree:'QUALE GRADO?',
@@ -144898,7 +144977,7 @@ function mqDailyLockAnswer() {
   if (MQ.mode !== 'daily') return;
   var answered = (MQ.dailyAnswers || []).length;
   mqDailySave({
-    date:       todayStr(),
+    date:       MQ.dailyKey || todayStr(),
     packId:     MQ.dailyPackId || mqGetDailyPack(),
     status:     answered >= MQ.qCount ? 'awaiting_finish' : 'in_progress',
     current:    answered,
@@ -144915,7 +144994,7 @@ function mqDailyLockAnswer() {
 function mqDailyPersist(status) {
   if (MQ.mode !== 'daily') return;
   mqDailySave({
-    date:       todayStr(),
+    date:       MQ.dailyKey || todayStr(),
     packId:     MQ.dailyPackId || mqGetDailyPack(),
     status:     status,
     current:    MQ.current     || 0,
@@ -144940,6 +145019,7 @@ function mqDailyEngineSetup(packId, questions) {
   MQ.lives = 3; MQ.answered = false; MQ.packStats = {}; MQ.subStats = {};
   MQ.misses = [];
   MQ.dailyPackId = packId;
+  MQ.dailyKey = todayStr();
   Object.keys(PACKS).forEach(function(k) { MQ.packStats[k] = [0,0]; });
 }
 
@@ -145009,7 +145089,7 @@ function mqMaybeSaveDaily() {
   if (st && st.status === 'done') return;   // idempotent
   mqDailyPersist('done');
   mqSyncDailyCard();
-  try { markDailyChallengeDone(); } catch(e) {}
+  try { markDailyChallengeDone(MQ.dailyKey); } catch(e) {}
 }
 
 function mqShowDailyResult(data, fresh) {
