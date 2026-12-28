@@ -38,6 +38,8 @@ def st(**kw): return {"stats": kw}
 
 # id: (state that must unlock, state one step short that must not)
 CASES = {
+ 'no_pipe':           ({"bagpipeHush": True}, {"bagpipeHush": False}),
+ 'foggy_dew':         ({"bagpipeDew": True}, {"bagpipeDew": False}),
  'first_light':       ({"sessionsCompleted": 1}, {"sessionsCompleted": 0}),
  'three_days':        (streak(3), streak(2)),
  'week_strong':       (streak(7), streak(6)),
