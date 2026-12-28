@@ -28512,17 +28512,20 @@ html.hv2 #appHeader #headerBackLabel { padding: 0 !important; overflow: visible;
 html.hv2.hv-noword #appHeader #headerBackLabel { display: none; }
 
 html.hv2 #appHeader #levelChip {
-  position: absolute; right: var(--hv-lr); top: 0; width: var(--hv-pw); height: var(--hv-h); min-width: 0;
+  position: absolute; right: var(--hv-lr); top: 0; width: var(--hv-lw, var(--hv-pw)); height: var(--hv-h); min-width: 0;
   border-radius: calc(var(--hv-h) / 2);
 }
 html.hv2 #appHeader .head-btn {
   position: absolute; width: var(--hv-mw); height: var(--hv-h); border-radius: calc(var(--hv-h) / 2);
 }
 
+/* Narrow phone or large text: the level pill says LV so the row has room. */
+html.hv2.hv-lvnum #appHeader #levelChipWord { font-size: 0 !important; letter-spacing: 0 !important; }
+html.hv2.hv-lvnum #appHeader #levelChipWord::after { content: 'LV'; font-size: 9px; letter-spacing: .08em; }
 /* One layout for every phone: Back left; mic, star, level right; title row below. */
-html.hv2[data-hv="classic"] #appHeader .fav-btn { top: 0; right: calc(var(--hv-lr) + var(--hv-pw) + 8px); }
-html.hv2[data-hv="classic"] #appHeader .mic-head-btn { top: 0; right: calc(var(--hv-lr) + var(--hv-pw) + 8px + var(--hv-mw) + 8px); }
-html.hv2[data-hv="classic"] #appHeader .tour-head-btn { width: 26px; height: 26px; top: calc((var(--hv-h) - 26px) / 2); right: calc(var(--hv-lr) + var(--hv-pw) + 8px + var(--hv-mw) + 8px + var(--hv-mw) + 4px); border-radius: 50%; }
+html.hv2[data-hv="classic"] #appHeader .fav-btn { top: 0; right: calc(var(--hv-lr) + var(--hv-lw) + var(--hv-g)); }
+html.hv2[data-hv="classic"] #appHeader .mic-head-btn { top: 0; right: calc(var(--hv-lr) + var(--hv-lw) + var(--hv-g) * 2 + var(--hv-mw)); }
+html.hv2[data-hv="classic"] #appHeader .tour-head-btn { width: 26px; height: 26px; top: calc((var(--hv-h) - 26px) / 2); min-width: 0; right: calc(var(--hv-lr) + var(--hv-lw) + var(--hv-g) * 2 + var(--hv-mw) * 2 + 4px); border-radius: 50%; }
 
 /* Module title: sentence case, one row, subtitle beside it when it fits (the JS decides). */
 html.hv2 #appHeader.header--module #headerTagline {
@@ -28577,7 +28580,7 @@ html.hv2 #appHeader + .session-bar { margin-bottom: 14px; }
   display: flex; align-items: center; gap: 8px; box-sizing: border-box; white-space: nowrap;
   opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.96); transform-origin: left center; pointer-events: none;
   transition: opacity .26s ease, transform .4s cubic-bezier(.2,.8,.2,1), visibility 0s linear .4s !important;
-  max-width: calc(100vw - 32px - var(--hv-pw, 92px) - var(--hv-mw, 44px) * 2 - 24px); }
+  max-width: calc(100vw - 32px - var(--hv-lw, 92px) - var(--hv-mw, 44px) * 2 - 24px); }
 #hvLeft.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto;
   transition: opacity .3s ease .06s, transform .45s cubic-bezier(.2,.8,.2,1) .06s, visibility 0s !important; }
 .hvs-pill { -webkit-appearance: none; appearance: none; margin: 0; cursor: pointer; height: 34px; box-sizing: border-box;
@@ -29205,6 +29208,39 @@ body.light .chd-sub,
 body.light .tc-tag,
 body.light .tc-sb-txt,
 body.light .tc-temp-mirror { color: color-mix(in srgb, var(--text) 82%, transparent) !important; }
+/* ── Piano, Organ, Rhodes, Theremin: labels, light mode, narrow screens ── */
+.pn-tone-head { font-size: 8px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; color: rgba(255,255,255,.55); }
+body.light .pn-tone-head { color: #6f5d38; }
+body:not(.light) .tone-tile-icon { color: rgba(255,255,255,.72); }
+body:not(.light) .tone-tile.active .tone-tile-icon { color: #fff; }
+/* The Rhodes stays black in light mode, so its labels stay light */
+body.light #ptoRhodesPanel .piano-lid-seg:not(.active),
+body.light #ptoRhodesPanel .piano-oct-range { color: rgba(255,255,255,.6) !important; }
+.rhodes-ctrl-label { color: rgba(200,200,206,.62); }
+.rhodes-controls { justify-content: center; column-gap: 12px; row-gap: 6px; }
+.rhodes-ctrl-grp { display: flex; align-items: center; gap: 6px; }
+/* The organ cabinet is wood all the way down */
+body.light #ptoOrganPanel .card.warm {
+  background: linear-gradient(180deg, #3a2412 0%, #2c1a0c 62%, #1f1208 100%) !important;
+  border-color: #4a2f17 !important;
+}
+#ptoOrganPanel .org-drawbars { width: 100%; }
+#ptoOrganPanel .org-bar-col { flex: 1 1 0; min-width: 0; max-width: 20px; }
+#ptoOrganPanel .org-bar-track { width: 100%; }
+@media (max-width: 374px) {
+  .piano-nameplate { justify-content: flex-start; }
+  .piano-nameplate-oval { padding-left: 16px; padding-right: 16px; }
+  .thmn-led-lbl { display: none; }
+  .thmn-console-top { gap: 6px; }
+  .thmn-console-top .thmn-badge { position: static; transform: none; margin: 0 auto; }
+}
+@media (max-width: 345px) {
+  #ptoOrganPanel .org-top-panel { gap: 5px; padding-left: 4px; padding-right: 4px; }
+  #ptoOrganPanel .org-vc-knob { width: 63px; }
+  #ptoOrganPanel .pto-expand-btn { padding-left: 7px; padding-right: 7px; letter-spacing: .4px; }
+  .thmn-badge { font-size: 6.5px; letter-spacing: .2px; padding: 2px 5px; }
+  .thmn-expand-btn { padding: 6px 8px; letter-spacing: .4px; }
+}
 body:not(.light) .nc-grp,
 body:not(.light) .prog-bpm-unit,
 body:not(.light) .stb-name,
@@ -31412,7 +31448,7 @@ try {
             <div class="sustain-pedal" id="organPedal" title="Press to latch held notes"><div class="sustain-pedal-pad"><span class="sustain-pedal-lbl" data-i18n="pn_hold">HOLD</span></div></div>
             <button class="piano-drone-mute" id="organDroneMute" onclick="_organStopAll();organHoldMode=0;_organRefreshControls();(function(){var p=document.getElementById('organPedal');if(p&&p._refresh)p._refresh();})()" title="Stop all held notes">✕</button>
           </div>
-          <button class="pto-expand-btn pto-expand-btn-top" onclick="openPtoOrganOverlay()">⛶ EXPAND</button>
+          <button class="pto-expand-btn pto-expand-btn-top" onclick="openPtoOrganOverlay()" data-i18n="tuner_expand">⛶ EXPAND</button>
           <div class="kbd-controls" id="ptoKbdControls"></div>
           <div class="pss-keyboard-wrap">
             <svg class="pss-keyboard-svg" id="ptoSvg" style="max-width:100%"></svg>
@@ -31534,7 +31570,7 @@ try {
         <!-- Tone picker (now below the now-playing bar to match organ/rhodes) -->
         <div style="height:1px;background:rgba(255,255,255,0.06);margin:12px -14px 10px"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
-          <div style="font-size:8px;letter-spacing:2px;color:rgba(255,255,255,0.25);text-transform:uppercase;font-weight:700" data-i18n="tone_label">TONE</div>
+          <div class="pn-tone-head" data-i18n="tone_label">TONE</div>
           <button class="help-btn" onclick="showHelp('reftone')">?</button>
         </div>
         <div class="tone-picker" id="refToneBank"></div>
@@ -31562,22 +31598,22 @@ try {
               <span class="rhodes-logo-sub">MARK I · STAGE PIANO</span>
             </div>
             <div style="flex:1"></div>
-            <button class="rhodes-expand-btn" onclick="openRhodesOverlay()" title="Fullscreen">⛶ EXPAND</button>
+            <button class="rhodes-expand-btn" onclick="openRhodesOverlay()" title="Fullscreen" data-i18n="tuner_expand">⛶ EXPAND</button>
           </div>
 
           <!-- Controls strip (pedal now lives below the keyboard) -->
           <div class="rhodes-controls">
-            <span class="rhodes-ctrl-label">TREM</span>
+            <div class="rhodes-ctrl-grp"><span class="rhodes-ctrl-label">TREM</span>
             <div class="piano-lid-seg-wrap">
               <button class="piano-lid-seg" data-rt="off"   onclick="setRhodesTremolo('off')">OFF</button>
               <button class="piano-lid-seg active" data-rt="soft" onclick="setRhodesTremolo('soft')" data-i18n="ui_soft">SOFT</button>
-              <button class="piano-lid-seg" data-rt="deep"  onclick="setRhodesTremolo('deep')">DEEP</button>
-            </div>
-            <span class="rhodes-ctrl-label" style="margin-left:4px">VIBE</span>
+              <button class="piano-lid-seg" data-rt="deep"  onclick="setRhodesTremolo('deep')" data-i18n="ui_deep">DEEP</button>
+            </div></div>
+            <div class="rhodes-ctrl-grp"><span class="rhodes-ctrl-label">VIBE</span>
             <div class="piano-lid-seg-wrap">
-              <button class="piano-lid-seg" data-rv="bright" onclick="setRhodesVibe('bright')">BRIGHT</button>
+              <button class="piano-lid-seg" data-rv="bright" onclick="setRhodesVibe('bright')" data-i18n="ui_bright">BRIGHT</button>
               <button class="piano-lid-seg active" data-rv="warm" onclick="setRhodesVibe('warm')" data-i18n="ui_warm">WARM</button>
-            </div>
+            </div></div>
           </div>
 
           <!-- Keyboard in key-well with felt flush at top -->
@@ -33669,7 +33705,7 @@ try {
             </g>
           </svg>
         </div>
-        <div style="font-family:'JetBrains Mono','GlyphFix',monospace;font-size:11px;color:var(--text-dim);line-height:1.9;text-align:left">
+        <div style="font-family:'JetBrains Mono','GlyphFix',monospace;font-size:11px;color:var(--text-dim);line-height:1.9;text-align:left" data-i18n-html="didi_card">
           Range: B&#9837;1<br>
           Scales: No<br>
           Chords: Also no<br>
@@ -41574,8 +41610,15 @@ function rhodesPlayNote(midi) {
     // sum past unity into the ref limiter and clip. Play at ~0.62 of refVolume to
     // leave headroom for the tremolo swing and polyphony.
     const rhodesVol = refVolume * 0.62;
-    const sampleNode = SampleEngine.play('electric_piano', midi, ctx, refMasterGain, rhodesVol, dur);
-    if (!sampleNode) { /* fall through to synthesis below */ }
+    // Recording → tone shelves (VIBE) → tremolo → master. One set per note, so both
+    // switches also act on notes that are already ringing.
+    const toneHi = ctx.createBiquadFilter(); toneHi.type = 'highshelf'; toneHi.frequency.value = 1100;
+    const toneLo = ctx.createBiquadFilter(); toneLo.type = 'lowshelf';  toneLo.frequency.value = 280;
+    const tremAM = ctx.createGain();
+    toneHi.connect(toneLo); toneLo.connect(tremAM); tremAM.connect(refMasterGain);
+    _rhodesTone({ toneHi, toneLo }, now, true);
+    const sampleNode = SampleEngine.play('electric_piano', midi, ctx, toneHi, rhodesVol, dur);
+    if (!sampleNode) { tremAM.disconnect(); /* fall through to synthesis below */ }
     else {
       // Key click transient on top: keeps the mechanism feel
       const isBright = rhodesVibe === 'bright';
@@ -41590,28 +41633,27 @@ function rhodesPlayNote(midi) {
         clickNoise.start(now); clickNoise.stop(now + 0.014);
       }
 
-      // Tremolo via gain modulation on the sample output. Scale the modulation to
-      // the carrier (rhodesVol) so the swing stays proportional and never pushes
-      // the summed signal over unity.
-      const trem = RHODES_TREMOLO[rhodesTremolo];
-      let tremoloLfo = null;
-      if (trem && trem.depth > 0) {
-        tremoloLfo = ctx.createOscillator(); tremoloLfo.type = 'sine';
-        tremoloLfo.frequency.value = trem.rate || 5;
-        const tremMod = ctx.createGain(); tremMod.gain.value = trem.depth * 0.5 * rhodesVol;
-        tremoloLfo.connect(tremMod); tremMod.connect(sampleNode.gain.gain);
-        tremoloLfo.start(now + 0.05);
-        if (dur) { try { tremoloLfo.stop(now + dur + 0.2); } catch(e) {} }
-      }
+      // The tremolo always runs; OFF is depth zero. It swings around full level.
+      const trem = RHODES_TREMOLO[rhodesTremolo] || RHODES_TREMOLO.soft;
+      const tremoloLfo = ctx.createOscillator(); tremoloLfo.type = 'sine';
+      tremoloLfo.frequency.value = trem.rate || 5;
+      const tremMod = ctx.createGain(); tremMod.gain.value = trem.depth * 0.5;
+      tremoloLfo.connect(tremMod); tremMod.connect(tremAM.gain);
+      tremoloLfo.start(now + 0.05);
 
       const voice = {
+        tremAM, tremMod, tremoloLfo, toneHi, toneLo, tremFlat: true,
         _stopped: false, _cleanupTimer: null,
         stop(soft = true) {
           if (this._stopped) return;
           this._stopped = true;
           if (this._cleanupTimer) { clearTimeout(this._cleanupTimer); this._cleanupTimer = null; }
-          if (tremoloLfo) { try { tremoloLfo.stop(); } catch(e) {} }
           sampleNode.stop();
+          // Leave the tail its tone and tremolo, then take the chain down.
+          setTimeout(() => {
+            try { tremoloLfo.stop(); } catch(e) {}
+            try { tremAM.disconnect(); } catch(e) {}
+          }, 1500);
           // Play release sample if available
           SampleEngine.playRelease('electric_piano', midi, ctx, refMasterGain, refVolume);
         }
@@ -41832,15 +41874,23 @@ function setRhodesTremolo(val) {
     if (!v.tremAM || !v.tremMod || !v.tremoloLfo) return;
     const t = ctx ? ctx.currentTime : 0;
     v.tremAM.gain.cancelScheduledValues(t);
-    v.tremAM.gain.setTargetAtTime(1 - trem.depth * 0.5, t, 0.05);
+    v.tremAM.gain.setTargetAtTime(v.tremFlat ? 1 : 1 - trem.depth * 0.5, t, 0.05);
     v.tremMod.gain.setTargetAtTime(trem.depth * 0.5, t, 0.05);
     try { v.tremoloLfo.frequency.setTargetAtTime(trem.rate || 5, t, 0.05); } catch(e) {}
   });
 }
 
+// WARM is the recording as it is. BRIGHT lifts the bell and thins the low end.
+function _rhodesTone(v, at, now) {
+  const bright = rhodesVibe === 'bright';
+  [[v.toneHi, bright ? 8 : 0], [v.toneLo, bright ? -3 : 0]].forEach(function (p) {
+    if (now) p[0].gain.value = p[1]; else p[0].gain.setTargetAtTime(p[1], at, 0.04);
+  });
+}
 function setRhodesVibe(val) {
   hapticLight();
   rhodesVibe = val;
+  if (refAudioCtx) Object.values(rhodesOscs).forEach(function (v) { if (v.toneHi) _rhodesTone(v, refAudioCtx.currentTime); });
   document.querySelectorAll('[data-rv]').forEach(b =>
     b.classList.toggle('active', b.dataset.rv === val));
 }
@@ -47356,7 +47406,10 @@ function enterTool(name, restoreState) {
   if (name === 'drumkit') dkInit();
   if (name === 'rhythmcards') { rcInit(); moduleEnter('rhythmcards'); }
   if (name === 'guitarchords') {
-    if (!svcApplyRestore()) gccInit();
+    // The first time in, the remembered instrument needs its own page put up. gccInit alone left the guitar's
+    // page showing under a label that said PIANO.
+    if (!svcApplyRestore()) { if (!_csOpened) switchChordScaleInstrument(chordScaleInstrument); else gccInit(); }
+    _csOpened = true;
     // Warm the CURRENT instrument's samples. The previous fix hooked the navigation
     // wrapper, which only the deep-link path and the tool-with-preset path go
     // through: the actual card button calls enterTool() directly and sailed right
@@ -48500,7 +48553,7 @@ function _thmnUpdateKnobLabels() {
   _thmnSetText(['thmnKnobVibVal','thmnOvKnobVibVal'], Math.round(thmnState.vib * 100) + '%');
   _thmnSetText(['thmnKnobRangeVal','thmnOvKnobRangeVal'], t('thmn_oct_n').replace('{n}', thmnState.rangeOct));
   _thmnSetText(['thmnKnobGlideVal','thmnOvKnobGlideVal'], Math.round(thmnState.glideMs) + 'ms');
-  _thmnSetText(['thmnKnobWaveVal','thmnOvKnobWaveVal'], THMN_WAVE_LABEL[thmnState.wave] || thmnState.wave);
+  _thmnSetText(['thmnKnobWaveVal','thmnOvKnobWaveVal'], thmnWaveLabel(thmnState.wave));
   _thmnSetKnobVisualBoth(['thmnKnobVol','thmnOvKnobVol'], thmnState.vol);
   _thmnSetKnobVisualBoth(['thmnKnobBright','thmnOvKnobBright'], thmnState.bright);
   _thmnSetKnobVisualBoth(['thmnKnobVib','thmnOvKnobVib'], thmnState.vib);
@@ -48699,8 +48752,10 @@ var THMN_DEMOS = [
             {m:88,v:0.85,d:630,art:true},{m:89,v:0.85,d:210,art:true},{m:88,v:0.84,d:420,art:true},
             {m:86,v:0.84,d:840,art:true,vib:0.45},{m:83,v:0.82,d:420,art:true},
             {m:79,v:0.8,d:630,art:true},{m:81,v:0.82,d:210,art:true},{m:83,v:0.84,d:420,art:true},
-            {m:84,v:0.85,d:840,art:true,vib:0.5},{m:81,v:0.82,d:630,art:true},{m:80,v:0.82,d:210,art:true},
-            {m:81,v:0.82,d:420,art:true},{m:76,v:0.8,d:1500,art:true,vib:0.6},{m:76,v:0,d:400} ] },
+            {m:84,v:0.85,d:840,art:true,vib:0.5},{m:81,v:0.82,d:420,art:true},
+            {m:81,v:0.82,d:630,art:true},{m:80,v:0.82,d:210,art:true},{m:81,v:0.82,d:420,art:true},
+            {m:83,v:0.84,d:840,art:true,vib:0.45},{m:80,v:0.82,d:420,art:true},
+            {m:76,v:0.8,d:1500,art:true,vib:0.6},{m:76,v:0,d:400} ] },
   { id:'avemaria', icon:'', label:'Ave Maria', labelIt:'Ave Maria', wave:'warm', vib:0.4, glideMs:70, bright:0.55,
     notes:[ {m:72,v:0,d:60},
             // PHRASE 1 (m1-3): rise from soft, peak on the high E, ease back on C
@@ -93422,6 +93477,7 @@ const STRINGS = {
     // VR tabs
     vr_tab_assess:'ASSESS', vr_tab_history:'HISTORY', vr_tab_reference:'REFERENCE',
     // Guitar/piano chart tool labels
+    didi_card:'Range: B♭1<br>Scales: No<br>Chords: Also no<br>Transposition: Why',
     gtool_chords:'CHORDS', gtool_scales:'SCALES',
     gtool_root_quality:'Root · Quality', gtool_root_scale:'Root · Scale',
     gtool_root:'Root', cb_tap_label:'Notes',
@@ -94636,6 +94692,7 @@ const STRINGS = {
     // VR tabs
     vr_tab_assess:'VALUTA', vr_tab_history:'STORICO', vr_tab_reference:'RIFERIMENTO',
     // Guitar/piano chart tool labels
+    didi_card:'Estensione: Si♭1<br>Scale: No<br>Accordi: Nemmeno<br>Trasposizione: E perché mai',
     gtool_chords:'ACCORDI', gtool_scales:'SCALE',
     gtool_root_quality:'Tonica · Qualità', gtool_root_scale:'Tonica · Scala',
     gtool_root:'Tonica', cb_tap_label:'Note',
@@ -120188,6 +120245,7 @@ function _loadInstSamples(inst) {
   } catch (e) {}
 }
 
+var _csOpened = false;   // has Charts been opened since the app started?
 function switchChordScaleInstrument(inst) {
   chordScaleStopAllAudio(); // kill ALL chart voices (incl. didgeridoo drone + bowed) before swapping
   gccCapo = 0; // reset capo on instrument change
@@ -120283,8 +120341,8 @@ function switchChordScaleInstrument(inst) {
   // Trumpet/bowed: rename CHORDS→NOTES tab
   const chordsTab = document.querySelector('[data-mode="chords"]');
   const scalesTab = document.querySelector('[data-mode="scales"]');
-  if (chordsTab) chordsTab.textContent = (isTrumpet || isBowed) ? 'NOTES' : t('gtool_chords');
-  if (scalesTab) scalesTab.textContent = (isTrumpet || isBowed) ? 'SCALES' : t('gtool_scales');
+  if (chordsTab) { chordsTab.dataset.i18n = (isTrumpet || isBowed) ? 'gtool_notes' : 'gtool_chords'; chordsTab.textContent = t(chordsTab.dataset.i18n); }
+  if (scalesTab) scalesTab.textContent = t('gtool_scales');
 
   if (isPiano) {
     if (gccToolMode === 'chords') pccInit(); else pssInit();
@@ -127248,8 +127306,8 @@ function svcApplyRestore() {
   // Trumpet/bowed tab relabel (mirrors switchChordScaleInstrument)
   const chordsTab = document.querySelector('[data-mode="chords"]');
   const scalesTab = document.querySelector('[data-mode="scales"]');
-  if (chordsTab) chordsTab.textContent = (isTrumpet || isBowedSnap) ? 'NOTES' : t('gtool_chords');
-  if (scalesTab) scalesTab.textContent = (isTrumpet || isBowedSnap) ? 'SCALES' : t('gtool_scales');
+  if (chordsTab) { chordsTab.dataset.i18n = (isTrumpet || isBowedSnap) ? 'gtool_notes' : 'gtool_chords'; chordsTab.textContent = t(chordsTab.dataset.i18n); }
+  if (scalesTab) scalesTab.textContent = t('gtool_scales');
 
   // Capo
   gccCapo = snap.capo || 0;
@@ -145526,6 +145584,15 @@ document.addEventListener('DOMContentLoaded', function(){ mqRenderSheetPackGrid(
     var span = W - P.bl - P.lr;
     while (P.pw > 56 && 2 * P.pw + 2 * P.mw + 24 > span) P.pw -= 2;
     if (2 * P.pw + 2 * P.mw + 24 > span) P.mw = 40;
+    // The home row also holds the streak, search and the ? button. Give the level
+    // pill, then the gaps, then the two round buttons less room until it all fits.
+    P.lw = P.pw; P.g = 8;
+    var hdr = document.getElementById('appHeader');
+    var row = (hdr && hdr.getBoundingClientRect().width || W) - P.bl - P.lr;
+    var fits = function () { return 112 + 6 + 26 + 4 + 2 * P.mw + 2 * P.g + P.lw <= row; };
+    while (P.lw > 56 && !fits()) P.lw -= 2;
+    if (!fits()) P.g = 6;
+    while (P.mw > 36 && !fits()) P.mw -= 1;
     P.noword = P.pw < 64;
     P.tr = 16;
     P.hh = Math.round(P.r2 + P.th - 2);
@@ -145539,6 +145606,9 @@ document.addEventListener('DOMContentLoaded', function(){ mqRenderSheetPackGrid(
     st.setProperty('--hv-h', P.h + 'px');
     st.setProperty('--hv-pw', P.pw + 'px');
     st.setProperty('--hv-mw', P.mw + 'px');
+    st.setProperty('--hv-lw', P.lw + 'px');
+    st.setProperty('--hv-g', P.g + 'px');
+    root.classList.toggle('hv-lvnum', P.lw < 78);
     st.setProperty('--hv-bl', P.bl + 'px');
     st.setProperty('--hv-lr', P.lr + 'px');
     st.setProperty('--hv-r2', P.r2 + 'px');
